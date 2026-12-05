@@ -1,0 +1,11 @@
+# GitHub Actions updates, weekly and grouped, as SHA pins with version comments. Security updates for a known
+# vulnerability come from the Dependabot alerts on this repository.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      actions:
+        patterns: ["*"]
