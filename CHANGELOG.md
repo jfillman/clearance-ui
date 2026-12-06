@@ -7,9 +7,13 @@ history (`git log --oneline`, the `release:` commits).
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-06
+
 ### Added
 
 - **The host contract**, [docs/contract.md](docs/contract.md): every export of `src/index.ts` marked stable or beta, what a
   host supplies (transport, router, Material UI theme provider, the query parameters the views navigate by), the peer
   ranges, what counts as a breaking change, and the two identity models (the person's own token, and a delegate).
 - `src/contract.test.ts` fails when an export is added or removed without a row in the contract's export table.
+- **Phone width.** Every page works at 390 px: wide tables scroll inside their own wrapper, the shell's navigation folds into a
+  menu below 900 px, and a `layout` CI job renders each page at 390 and 1280 px and fails on page-level horizontal overflow.
