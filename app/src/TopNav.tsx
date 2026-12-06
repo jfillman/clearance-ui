@@ -19,16 +19,31 @@ export const PAGES = [
   { path: '/policy', label: 'Policy' },
 ] as const;
 
+// Below NAV_BREAKPOINT the pages and the picker fold into a menu under the bar, so the bar is the product mark and one
+// button at phone width instead of a row that runs off the screen.
+const NAV_BREAKPOINT = 900;
+const narrow = `@media (max-width: ${NAV_BREAKPOINT - 1}px)`;
+
 const useStyles = makeStyles<Theme, { t: ClearanceTokens }>(() => ({
-  bar: { display: 'flex', alignItems: 'center', gap: 20, padding: '0 24px', height: 52, background: ({ t }) => t.panel, borderBottom: ({ t }) => `1px solid ${t.line}`, fontFamily: fontBody, position: 'sticky', top: 0, zIndex: 10 },
-  brand: { display: 'flex', alignItems: 'center', gap: 8, color: ({ t }) => t.textHi, fontSize: fontScale.lg, fontWeight: 600, textDecoration: 'none' },
-  nav: { display: 'flex', alignItems: 'stretch', gap: 4, height: '100%', flex: 1, minWidth: 0 },
+  bar: {
+    display: 'flex', alignItems: 'center', gap: 20, padding: '0 24px', minHeight: 52, background: ({ t }) => t.panel, borderBottom: ({ t }) => `1px solid ${t.line}`, fontFamily: fontBody, position: 'sticky', top: 0, zIndex: 10,
+    [narrow]: { flexWrap: 'wrap', gap: 0, padding: '0 16px' },
+  },
+  brand: { display: 'flex', alignItems: 'center', gap: 8, color: ({ t }) => t.textHi, fontSize: fontScale.lg, fontWeight: 600, textDecoration: 'none', [narrow]: { height: 52 } },
+  toggle: { display: 'none', [narrow]: { display: 'inline-flex', marginLeft: 'auto' } },
+  menu: {
+    display: 'flex', alignItems: 'center', gap: 20, flex: 1, minWidth: 0, alignSelf: 'stretch',
+    [narrow]: { display: 'none', flexDirection: 'column', alignItems: 'stretch', flexBasis: '100%', gap: 12, padding: '4px 0 14px' },
+  },
+  menuOpen: { [narrow]: { display: 'flex' } },
+  nav: { display: 'flex', alignItems: 'stretch', gap: 4, height: '100%', flex: 1, minWidth: 0, [narrow]: { flexDirection: 'column', height: 'auto', gap: 0 } },
   link: {
     display: 'flex', alignItems: 'center', padding: '0 12px', color: ({ t }) => t.textLo, fontSize: fontScale.md, textDecoration: 'none', borderBottom: '2px solid transparent', marginBottom: -1,
     '&:hover': { color: ({ t }) => t.textHi },
+    [narrow]: { padding: '10px 4px', marginBottom: 0, borderBottom: 'none', borderLeft: '2px solid transparent' },
   },
-  active: { color: ({ t }) => t.textHi, borderBottomColor: ({ t }) => t.amber },
-  right: { display: 'flex', alignItems: 'center', gap: 14, color: ({ t }) => t.textLo, fontSize: fontScale.sm },
+  active: { color: ({ t }) => t.textHi, borderBottomColor: ({ t }) => t.amber, [narrow]: { borderBottomColor: 'transparent', borderLeftColor: ({ t }) => t.amber, paddingLeft: 10 } },
+  right: { display: 'flex', alignItems: 'center', gap: 14, color: ({ t }) => t.textLo, fontSize: fontScale.sm, [narrow]: { flexWrap: 'wrap' } },
 }));
 
 /** The apps Clearance has seen a change for: GET /v1/clearances/counts?by=app. */
@@ -71,16 +86,23 @@ export function AppPicker() {
 export function TopNav({ session, onSignOut }: { session: WebSession | null; onSignOut: () => void }) {
   const t = useClearanceTokens();
   const c = useStyles({ t });
-  const { search } = useLocation();
+  const { search, pathname } = useLocation();
   const app = new URLSearchParams(search).get('app');
   const keep = app ? `?app=${encodeURIComponent(app)}` : '';
   const navigate = useNavigate();
   const open = useOpenExceptionCount(useMountedNow());
+  const [menu, setMenu] = useState(false);
+  // A page picked from the menu closes it.
+  useEffect(() => setMenu(false), [pathname]);
   return (
     <header className={c.bar}>
       <a className={c.brand} href="/clearances" onClick={e => { e.preventDefault(); navigate(`/clearances${keep}`); }}>
         <ProductMark product="clearance" size={24} /> Clearance
       </a>
+      <span className={c.toggle}>
+        <Button small aria-expanded={menu} aria-controls="clearance-menu" onClick={() => setMenu(m => !m)}>{menu ? 'Close' : 'Menu'}</Button>
+      </span>
+      <div id="clearance-menu" className={`${c.menu} ${menu ? c.menuOpen : ''}`}>
       <nav className={c.nav} aria-label="Clearance pages">
         {PAGES.map(p => (
           <NavLink key={p.path} to={`${p.path}${keep}`} className={({ isActive }) => `${c.link} ${isActive ? c.active : ''}`}>
@@ -93,6 +115,7 @@ export function TopNav({ session, onSignOut }: { session: WebSession | null; onS
         <AppPicker />
         {session && <span>{session.user}</span>}
         {session && <Button small onClick={onSignOut}>Sign out</Button>}
+      </div>
       </div>
     </header>
   );

@@ -1,7 +1,8 @@
 import { dateTime, dateTimeShort, clock, utcDateTime } from './format';
 import { Tooltip } from './kit';
 
-// Read by assistive technology and found by search, never seen: the UTC value for a reader who cannot hover.
+// Read by assistive technology and found by search, never seen: the UTC value for a reader who cannot hover. It is absolute, so its <time> is the positioned parent:
+// otherwise the 1px box sits at the page edge, outside a table's scroll box, and widens the page.
 const visuallyHidden = { position: 'absolute', width: 1, height: 1, overflow: 'hidden', clip: 'rect(0 0 0 0)', whiteSpace: 'nowrap' } as const;
 
 /**
@@ -21,7 +22,7 @@ export function Time({ iso, format = 'full', standalone = false }: { iso: string
   return (
     <Tooltip title={utc}>
       {/* eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex */}
-      <time dateTime={iso} tabIndex={standalone ? 0 : undefined}>
+      <time dateTime={iso} tabIndex={standalone ? 0 : undefined} style={{ position: 'relative' }}>
         {text}
         <span style={visuallyHidden}> (UTC {utc})</span>
       </time>

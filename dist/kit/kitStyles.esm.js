@@ -284,7 +284,8 @@ const useData = makeStyles((theme) => {
     factLabel: { ...columnLabelLook, color: t.textLo, whiteSpace: "nowrap" },
     factValue: { fontFamily: fontMono, fontSize: fontScale.sm, lineHeight: 1.4, color: t.textHi, overflowWrap: "anywhere", minWidth: 0 },
     factValueInline: { textAlign: "right" },
-    table: { width: "100%", borderCollapse: "collapse", "& tbody tr:last-child td": { borderBottom: "none" } },
+    // minWidth: on a phone the table keeps readable columns and its own scroll container scrolls, rather than crushing them.
+    table: { width: "100%", minWidth: 600, borderCollapse: "collapse", "& tbody tr:last-child td": { borderBottom: "none" } },
     th: {
       ...columnLabelLook,
       textAlign: "left",

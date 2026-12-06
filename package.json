@@ -21,13 +21,14 @@
   "scripts": {
     "build": "backstage-cli package build",
     "clean": "backstage-cli package clean",
-    "lint": "eslint 'src/**/*.{ts,tsx}' 'app/src/**/*.{ts,tsx}'",
+    "lint": "eslint 'src/**/*.{ts,tsx}' 'app/src/**/*.{ts,tsx}' 'e2e/**/*.{ts,tsx}'",
     "test": "backstage-cli package test",
     "tsc": "tsc",
     "check-dist": "node scripts/check-dist.mjs",
     "app:dev": "vite --config app/vite.config.mts app",
     "app:build": "vite build --config app/vite.config.mts app",
-    "app:bundle": "node scripts/bundle-app.mjs"
+    "app:bundle": "node scripts/bundle-app.mjs",
+    "test:layout": "playwright test"
   },
   "peerDependencies": {
     "@material-ui/core": "^4.12.2",
@@ -40,6 +41,7 @@
     "@backstage/cli-defaults": "^0.1.5",
     "@jest/environment-jsdom-abstract": "~30.2.0",
     "@material-ui/core": "^4.12.2",
+    "@playwright/test": "^1.65.2",
     "@testing-library/jest-dom": "^6.0.0",
     "@testing-library/react": "^14.0.0",
     "@types/eslint-plugin-jsx-a11y": "^6",

@@ -9,7 +9,8 @@ import { matrixSummary, type DayState, type HealthMatrix as Matrix, type MatrixC
 const WORD: Record<DayState, string> = { healthy: 'healthy', degraded: 'degraded', blind: 'blind', none: 'no health record' };
 
 const useStyles = makeStyles<Theme, { t: ClearanceTokens }>(() => ({
-  scroll: { overflowX: 'auto', padding: '4px 16px 12px' },
+  // position: relative keeps the visually hidden Scope label (absolute) inside this scroll box, not the page.
+  scroll: { overflowX: 'auto', position: 'relative', padding: '4px 16px 12px' },
   grid: { borderCollapse: 'separate', borderSpacing: 3 },
   rowHead: { textAlign: 'left', fontFamily: fontMono, fontSize: fontScale.sm, color: ({ t }) => t.textHi, paddingRight: 12, whiteSpace: 'nowrap', fontWeight: 400 },
   dayHead: { fontFamily: fontMono, fontSize: fontScale.xs, color: ({ t }) => t.textLo, fontWeight: 400, padding: 0, textAlign: 'center' },
