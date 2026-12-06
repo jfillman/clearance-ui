@@ -336,7 +336,15 @@ All paths are clearance-api's, through the transport: `/v1/clearances` (list, `/
 `/{id}/clear`, `/{id}/deny`, `/{id}/attestation`, `/{id}/attestation/verify`), `/v1/attestations`, `/v1/attestation-config`,
 `/v1/evidence` (and `/counts`), `/v1/coverage`, `/v1/observations` (`/health`, `/resolutions`, `/{seq}/resolution`),
 `/v1/exceptions`, `/v1/map`, `/v1/policy` (and `/explain`), `/v1/clearance-policy`, `/v1/agents` (`/{agent}/hold`,
-`/{agent}/runs`), `/v1/sessions/{id}` (`/freeze`, `/end`) and `/me`.
+`/{agent}/runs`) and `/v1/sessions/{id}` (`/freeze`, `/end`).
+
+Two paths are not clearance-api's: the host's transport answers them itself.
+
+- `/scopes` returns `{ scopes: string[], source: 'coverage' | 'config' | 'none' }` (`ScopeList`): the scopes Coverage
+  lists and polls. Without it Coverage shows a read-denied notice instead of its scope list and health matrix.
+- `/me` returns `{ admin: boolean }`: whether the signed-in person may resolve exceptions. Without it, or with
+  `admin: false`, the exceptions view is read only.
+
 A package release needs a core release that serves them; a view that starts needing a route an older core lacks is a
 breaking change ([section 4](#4-breaking-changes)).
 
