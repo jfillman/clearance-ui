@@ -8,7 +8,7 @@ function Time({ iso, format = "full", standalone = false }) {
   const text = { full: dateTime, short: dateTimeShort, clock }[format](iso);
   if (text === iso) return /* @__PURE__ */ jsx(Fragment, { children: text });
   const utc = utcDateTime(iso, true);
-  return /* @__PURE__ */ jsx(Tooltip, { title: utc, children: /* @__PURE__ */ jsxs("time", { dateTime: iso, tabIndex: standalone ? 0 : void 0, children: [
+  return /* @__PURE__ */ jsx(Tooltip, { title: utc, children: /* @__PURE__ */ jsxs("time", { dateTime: iso, tabIndex: standalone ? 0 : void 0, style: { position: "relative" }, children: [
     text,
     /* @__PURE__ */ jsxs("span", { style: visuallyHidden, children: [
       " (UTC ",

@@ -8,3 +8,6 @@ app/dist/
 out/
 *.log
 .DS_Store
+test-results/
+playwright-report/
+layout-screenshots/

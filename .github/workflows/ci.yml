@@ -63,3 +63,54 @@ jobs:
 
       - name: Pack the shell (CSP and hashed-asset checks)
         run: yarn app:bundle
+
+  # Every page at 390 and 1280 px over the fake transport (e2e/); fails on page-level horizontal overflow. Own job so the
+  # browser download never slows the required `build` check.
+  layout:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: 20
+
+      - name: Enable corepack
+        run: corepack enable
+
+      - name: Install dependencies
+        run: yarn install --immutable
+
+      - name: Read the Playwright version
+        id: pw
+        run: echo "version=$(node -p "require('@playwright/test/package.json').version")" >> "$GITHUB_OUTPUT"
+
+      - name: Cache the Chromium browser
+        id: browser
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-chromium-${{ runner.os }}-${{ steps.pw.outputs.version }}
+
+      - name: Install Chromium
+        run: yarn playwright install --with-deps chromium
+        if: steps.browser.outputs.cache-hit != 'true'
+
+      - name: Install Chromium system libraries
+        run: yarn playwright install-deps chromium
+        if: steps.browser.outputs.cache-hit == 'true'
+
+      - name: Layout at 390 and 1280 px
+        run: yarn test:layout
+        env:
+          LAYOUT_SHOTS: layout-screenshots
+
+      - name: Upload the screenshots
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: layout-screenshots
+          path: |
+            layout-screenshots
+            playwright-report
+          if-no-files-found: ignore

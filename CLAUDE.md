@@ -23,6 +23,10 @@ yarn build && yarn check-dist
 yarn app:build && yarn app:bundle
 ```
 
+A second CI job, `layout`, renders every page at 390 and 1280 px on the fake transport and fails on page-level horizontal
+overflow (`yarn test:layout`; first time `yarn playwright install chromium`; `LAYOUT_SHOTS=dir` saves screenshots). The
+fixtures are in `e2e/`. A new page or tab adds a line to `PAGES` in `e2e/layout.spec.ts`.
+
 ## Generated files
 
 - `dist/` is committed. Run `yarn build` and commit `dist/` with any change under `src/`; `yarn check-dist` fails
