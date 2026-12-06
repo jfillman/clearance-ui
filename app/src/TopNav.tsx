@@ -105,7 +105,7 @@ export function TopNav({ session, onSignOut }: { session: WebSession | null; onS
       <div id="clearance-menu" className={`${c.menu} ${menu ? c.menuOpen : ''}`}>
       <nav className={c.nav} aria-label="Clearance pages">
         {PAGES.map(p => (
-          <NavLink key={p.path} to={`${p.path}${keep}`} className={({ isActive }) => `${c.link} ${isActive ? c.active : ''}`}>
+          <NavLink key={p.path} to={`${p.path}${keep}`} onClick={() => setMenu(false)} className={({ isActive }) => `${c.link} ${isActive ? c.active : ''}`}>
             {p.label}
             {p.path === '/coverage' && (open.failed || open.count) ? <span title={open.failed ? OPEN_UNKNOWN_TITLE : undefined} aria-label={open.failed ? ', open exceptions unknown' : `, ${open.count} open exceptions`} style={{ marginLeft: 6, fontVariantNumeric: 'tabular-nums' }}>{open.failed ? '?' : open.count}</span> : null}
           </NavLink>

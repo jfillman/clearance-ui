@@ -88,7 +88,7 @@ export function answer({ path, query }: FakeCall): unknown {
   const one = /^\/v1\/clearances\/([^/]+)$/.exec(path);
   if (one) return changes.find(c => c.id === decodeURIComponent(one[1]));
   if (path === '/v1/attestation-config') return { verifiable: false, modes: ['keyless'], rekor_url: 'https://rekor.example', rekor_entry_url: 'https://rekor.example/e/{log_index}', key_ids: ['key-a'], verify_commands: [] };
-  if (path === '/v1/attestations') return { items: [attestationRow, { ...attestationRow, change_id: 'ch-2' }], next: null };
+  if (path === '/v1/attestations') return { items: [attestationRow, { ...attestationRow, change_id: 'ch-2', record_seq: 102, outcome_seq: 2 }], next: null };
   if (path === '/v1/evidence') return { items: evidenceRows, next: null };
   if (path === '/v1/evidence/counts') {
     if (by === 'decision') return counts([{ key: 'allow', count: 2 }, { key: 'deny', count: 1 }]);

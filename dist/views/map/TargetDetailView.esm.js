@@ -162,7 +162,7 @@ function TargetDetailView({ id, win, onWindow, onBack, onNavigate }) {
       /* @__PURE__ */ jsx(Card, { title: "Coverage, this window", meta: /* @__PURE__ */ jsx(Chip, { children: node.scope ?? "no scope" }), children: /* @__PURE__ */ jsx(CoverageMix, { coverage: node.coverage }) })
     ] }),
     /* @__PURE__ */ jsx(Section, { framed: true, title: "Changes through each gate, this environment", meta: /* @__PURE__ */ jsx(Chip, { children: "same lanes as the Map's Lanes view" }), children: /* @__PURE__ */ jsx(MapLanes, { rows: laneRows, partial: data.partial, empty: /* @__PURE__ */ jsx(EmptyNote, { inset: true, children: "No gate is declared for this target, so there are no lanes." }) }) }),
-    /* @__PURE__ */ jsx(Section, { framed: true, title: "Changes moving now", count: detail.changes.length, children: detail.changes.length === 0 ? /* @__PURE__ */ jsx(EmptyNote, { inset: true, children: "No change is moving through this environment in this window (or none you may see)." }) : /* @__PURE__ */ jsxs("table", { className: tk.table, children: [
+    /* @__PURE__ */ jsx(Section, { framed: true, title: "Changes moving now", count: detail.changes.length, children: detail.changes.length === 0 ? /* @__PURE__ */ jsx(EmptyNote, { inset: true, children: "No change is moving through this environment in this window (or none you may see)." }) : /* @__PURE__ */ jsx("div", { className: c.scroll, children: /* @__PURE__ */ jsxs("table", { className: tk.table, children: [
       /* @__PURE__ */ jsx("thead", { children: /* @__PURE__ */ jsxs("tr", { children: [
         /* @__PURE__ */ jsx("th", { className: tk.th, children: "Tier" }),
         /* @__PURE__ */ jsx("th", { className: tk.th, children: "Change" }),
@@ -182,7 +182,7 @@ function TargetDetailView({ id, win, onWindow, onBack, onNavigate }) {
         /* @__PURE__ */ jsx("td", { className: tk.td, children: /* @__PURE__ */ jsx(StatusChip, { tone: changeTone(ch.state), children: ch.state }) }),
         /* @__PURE__ */ jsx("td", { className: tk.td, children: ch.updated_at ? /* @__PURE__ */ jsx(Tooltip, { title: `Last updated ${whenTitle(ch.updated_at)}`, children: /* @__PURE__ */ jsx("span", { children: ageWords(ch.age_seconds) }) }) : ageWords(ch.age_seconds) })
       ] }, ch.id)) })
-    ] }) }),
+    ] }) }) }),
     /* @__PURE__ */ jsxs(
       Section,
       {

@@ -159,6 +159,7 @@ export function TargetDetailView({ id, win, onWindow, onBack, onNavigate }: { id
         {detail.changes.length === 0 ? (
           <EmptyNote inset>No change is moving through this environment in this window (or none you may see).</EmptyNote>
         ) : (
+          <div className={c.scroll}>
           <table className={tk.table}>
             <thead>
               <tr>
@@ -182,6 +183,7 @@ export function TargetDetailView({ id, win, onWindow, onBack, onNavigate }: { id
               ))}
             </tbody>
           </table>
+          </div>
         )}
       </Section>
 

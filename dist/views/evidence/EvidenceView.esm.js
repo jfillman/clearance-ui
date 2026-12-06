@@ -47,7 +47,8 @@ function queryOf(f, now) {
 const useStyles = makeStyles(() => ({
   row: { display: "flex", gap: 16, flexWrap: "wrap", alignItems: "flex-start" },
   pad: { padding: "12px 18px", display: "flex", flexDirection: "column", gap: 10 },
-  more: { padding: 14 }
+  more: { padding: 14 },
+  scroll: { overflowX: "auto" }
 }));
 function RecordDetail({ record: picked }) {
   const c = useStyles();
@@ -139,7 +140,7 @@ function EvidenceView({ now: nowProp, initialApp }) {
     /* @__PURE__ */ jsx("div", { className: c.row, children: /* @__PURE__ */ jsxs(Section, { framed: true, "aria-label": "Records", title: "Records", count: `${items.length} loaded${next !== null ? ", more below" : ""}`, style: { flex: "1 1 100%", minWidth: 0 }, children: [
       error && /* @__PURE__ */ jsx("div", { className: c.pad, children: /* @__PURE__ */ jsx(TabError, { error, what: "records", onRetry: () => load() }) }),
       !error && items.length === 0 && (loading ? /* @__PURE__ */ jsx(PanelSkeleton, { rows: 4, label: "Loading\u2026" }) : /* @__PURE__ */ jsx(EmptyNote, { inset: true, children: "No records match." })),
-      items.length > 0 && /* @__PURE__ */ jsxs("table", { className: tk.table, children: [
+      items.length > 0 && /* @__PURE__ */ jsx("div", { className: c.scroll, children: /* @__PURE__ */ jsxs("table", { className: tk.table, children: [
         /* @__PURE__ */ jsx("thead", { children: /* @__PURE__ */ jsxs("tr", { children: [
           /* @__PURE__ */ jsx("th", { className: tk.th, children: "Seq" }),
           /* @__PURE__ */ jsx("th", { className: tk.th, children: "Time" }),
@@ -167,7 +168,7 @@ function EvidenceView({ now: nowProp, initialApp }) {
           /* @__PURE__ */ jsx("td", { className: tk.td, children: /* @__PURE__ */ jsx(DecisionChip, { decision: r.decision, rule: r.rule }) }),
           /* @__PURE__ */ jsx("td", { className: tk.td, children: /* @__PURE__ */ jsx(StatusChip, { tone: r.assurance === "checkpointed" ? "ok" : "neutral", children: r.assurance ?? "unknown" }) })
         ] }, r.seq)) })
-      ] }),
+      ] }) }),
       next !== null && !error && /* @__PURE__ */ jsx("div", { className: c.more, children: /* @__PURE__ */ jsx(Button, { onClick: () => load(next), disabled: loading, children: loading ? "Loading\u2026" : "Load more" }) })
     ] }) })
   ] });

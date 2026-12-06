@@ -99,6 +99,7 @@ const useStyles = makeStyles<Theme>(() => ({
   row: { display: 'flex', gap: 16, flexWrap: 'wrap', alignItems: 'flex-start' },
   pad: { padding: '12px 18px', display: 'flex', flexDirection: 'column', gap: 10 },
   more: { padding: 14 },
+  scroll: { overflowX: 'auto' },
 }));
 
 /** One record, field by field, under its row. */
@@ -192,6 +193,7 @@ export function EvidenceView({ now: nowProp, initialApp }: { now?: number; initi
           {error && <div className={c.pad}><TabError error={error} what="records" onRetry={() => load()} /></div>}
           {!error && items.length === 0 && (loading ? <PanelSkeleton rows={4} label="Loading…" /> : <EmptyNote inset>No records match.</EmptyNote>)}
           {items.length > 0 && (
+            <div className={c.scroll}>
             <table className={tk.table}>
               <thead><tr><th className={tk.th}>Seq</th><th className={tk.th}>Time</th><th className={tk.th}>Principal</th><th className={tk.th}>Tool</th><th className={tk.th}>Decision</th><th className={tk.th}>Assurance</th></tr></thead>
               <tbody>
@@ -207,6 +209,7 @@ export function EvidenceView({ now: nowProp, initialApp }: { now?: number; initi
                 ))}
               </tbody>
             </table>
+            </div>
           )}
           {next !== null && !error && (
             <div className={c.more}>
