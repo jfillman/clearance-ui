@@ -83,15 +83,17 @@ anything in `dist/` beyond it) is internal. Do not deep-import it.
 
 ### Wire types
 
+A wire type is stable only when the core route that returns it is Stable on the core's consumer page: a route in one of the two contract documents. The session and agent-run types answer routes that are not in a contract document yet, so they are beta.
+
 | Export | Kind | Stability | Module |
 |---|---|---|---|
 | `Tier` | type | stable | `kit/types.ts` |
-| `SessionState` | type | stable | `kit/types.ts` |
+| `SessionState` | type | beta | `kit/types.ts` |
 | `Decision` | type | stable | `kit/types.ts` |
-| `SessionLimits` | type | stable | `kit/types.ts` |
-| `Session` | type | stable | `kit/types.ts` |
-| `SessionOutcome` | type | stable | `kit/types.ts` |
-| `RunResult` | type | stable | `kit/types.ts` |
+| `SessionLimits` | type | beta | `kit/types.ts` |
+| `Session` | type | beta | `kit/types.ts` |
+| `SessionOutcome` | type | beta | `kit/types.ts` |
+| `RunResult` | type | beta | `kit/types.ts` |
 | `EvidenceRecord` | type | stable | `kit/types.ts` |
 | `AgentDefinitionView` | type | beta | `kit/types.ts` |
 | `RunsIn` | type | beta | `kit/types.ts` |
@@ -369,6 +371,7 @@ These are breaking, for a stable export or for the peers:
 - changing a transport method's signature (`get`, `getText`, `post`, `delete`, `stream`) or what `TransportError` carries;
 - raising a peer dependency's major version (dropping React 17, say);
 - a view needing an API route that the matching core release lacks.
+- changing the shape of the host-answered `/scopes` or `/me` responses ([section 2](#2-what-a-host-supplies)).
 
 Each needs a **minor** version bump while the package is 0.x (a major one from 1.0), and an entry under a **Breaking**
 heading in `CHANGELOG.md`. Patch releases never break a stable export. A beta export may change in any minor release; the

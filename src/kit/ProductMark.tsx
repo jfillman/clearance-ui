@@ -8,6 +8,8 @@ import { useClearanceTokens } from './tokens';
 //   autopilot  nose held between brackets (heading hold)   amber: an agent acting on its own needs supervision
 //   clearance  check mark over a hold-short line            good green: the product whose whole job is to say a
 //              (cleared past the hold)                      change is cleared
+// Beta, with ProductMark: a mark is branding, not a stable promise. 'autopilot' leaves this type when Clearance
+// separates from the platform family.
 export type Product = 'autopilot' | 'clearance';
 
 const TICK_ANGLES = [0, 45, 90, 135, 180, 225, 270, 315];
