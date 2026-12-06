@@ -42,6 +42,9 @@ Consumed as a git-tag dependency, like Tower: the tagged commit holds the built 
 "@jfillman/clearance-ui": "jfillman/clearance-ui#v0.1.7"
 ```
 
+The host contract (what is exported and how stable, what a host supplies, the peer ranges, what counts as breaking and the
+two identity models) is [docs/contract.md](docs/contract.md).
+
 Peer dependencies: `react`, `react-dom`, `react-router-dom` and `@material-ui/core` (v4), at the versions the host
 uses. The host wraps the views in `ClearanceTransportProvider` and a Material UI v4 `ThemeProvider` (the kit reads its
 light or dark tokens from `palette.type`). Kit changes are made here, not in the hosts.
