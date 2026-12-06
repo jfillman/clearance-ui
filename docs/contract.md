@@ -343,7 +343,8 @@ All paths are clearance-api's, through the transport: `/v1/clearances` (list, `/
 Two paths are not clearance-api's: the host's transport answers them itself.
 
 - `/scopes` returns `{ scopes: string[], source: 'coverage' | 'config' | 'none' }` (`ScopeList`): the scopes Coverage
-  lists and polls. Without it Coverage shows a read-denied notice instead of its scope list and health matrix.
+  lists and polls. If the read fails, Coverage shows a notice in place of its scope list and health matrix: the
+  read-denied notice for a 403, the unreachable notice for a 503, and the error's own message otherwise.
 - `/me` returns `{ admin: boolean }`: whether the signed-in person may resolve exceptions. Without it, or with
   `admin: false`, the exceptions view is read only.
 
