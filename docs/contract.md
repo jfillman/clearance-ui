@@ -333,10 +333,12 @@ The standalone shell's own routes (`/clearances`, `/evidence`, `/coverage`, `/at
 ### The API routes the views call
 
 All paths are clearance-api's, through the transport: `/v1/clearances` (list, `/{id}`, `/{id}/records`, `/counts`,
-`/{id}/clear`, `/{id}/deny`), `/v1/evidence` (and `/counts`), `/v1/coverage`, `/v1/observations` (`/health`, `/resolutions`,
-`/{seq}/resolution`), `/v1/exceptions`, `/v1/map`, `/v1/policy` (and `/explain`), `/v1/clearance-policy`, `/v1/agents`
-(`/{agent}/hold`, `/{agent}/runs`) and `/v1/sessions/{id}` (`/freeze`, `/end`). A package release needs a core release that serves them; a view that starts needing a route an older core lacks is a breaking
-change ([section 4](#4-breaking-changes)).
+`/{id}/clear`, `/{id}/deny`, `/{id}/attestation`, `/{id}/attestation/verify`), `/v1/attestations`, `/v1/attestation-config`,
+`/v1/evidence` (and `/counts`), `/v1/coverage`, `/v1/observations` (`/health`, `/resolutions`, `/{seq}/resolution`),
+`/v1/exceptions`, `/v1/map`, `/v1/policy` (and `/explain`), `/v1/clearance-policy`, `/v1/agents` (`/{agent}/hold`,
+`/{agent}/runs`), `/v1/sessions/{id}` (`/freeze`, `/end`) and `/me`.
+A package release needs a core release that serves them; a view that starts needing a route an older core lacks is a
+breaking change ([section 4](#4-breaking-changes)).
 
 ## 3. Peers
 
