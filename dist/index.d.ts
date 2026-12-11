@@ -276,7 +276,8 @@ interface Change {
     base: string;
     target: string;
     proposer: string;
-    proposer_kind: 'person' | 'agent' | 'unknown';
+    /** `system`: a change a Clearance component registered on its own, handled like `person`. */
+    proposer_kind: 'person' | 'agent' | 'system' | 'unknown';
     agent: string | null;
     owner: string;
     tree_digest: string;
