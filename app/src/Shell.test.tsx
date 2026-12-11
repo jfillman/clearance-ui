@@ -59,6 +59,33 @@ it('an unknown path lands on Clearances', async () => {
   expect(screen.getByRole('heading', { level: 1, name: 'Clearances' })).toBeTruthy();
 });
 
+// Every route in Pages.tsx: the six pages above (/clearances /evidence /coverage /attestations /map /policy), plus the
+// root, the old /exceptions link and the catch-all, which redirect.
+const COVERAGE = {
+  scopes: [], scope: 's', from: '', to: '', state: 'healthy', clean: true, truncated: false, text: '',
+  cleared_and_verified: { count: 0, by_coverage: {}, items: [], truncated: false },
+  seen_not_cleared: { count: 0, by_coverage: {}, items: [], truncated: false },
+  could_not_see: { seconds: 0, segments: [], audit_gaps: [] },
+  health: { sources: [] },
+  source_integrity: { observations: 0, verified: 0, unverified: 0, verified_by_record: 0, verified_later: 0 },
+};
+
+const withExceptions = (p: { path: string; query?: Record<string, unknown> }) => {
+  if (p.path === '/v1/exceptions' || p.path === '/v1/observations') return { items: [] };
+  if (p.path === '/v1/coverage') return COVERAGE;
+  return answers(p);
+};
+
+it.each([
+  ['/', 'Clearances'],
+  ['/exceptions', 'Coverage'],
+  ['/exceptions?scope=team-a', 'Coverage'],
+  ['/nowhere/deep', 'Clearances'],
+])('the redirect route %s lands on %s', async (route, label) => {
+  await show(route, createFakeTransport(withExceptions));
+  expect(screen.getByRole('heading', { level: 1, name: label })).toBeTruthy();
+});
+
 it('every read the shell makes is a GET', async () => {
   const t = await show('/policy');
   expect(t.calls.length).toBeGreaterThan(0);
