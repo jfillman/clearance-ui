@@ -374,6 +374,8 @@ These are breaking, for a stable export or for the peers:
 - a view needing an API route that the matching core release lacks.
 - changing the shape of the host-answered `/scopes` or `/me` responses ([section 2](#2-what-a-host-supplies)).
 
+Widening a union of values the core returns (a new proposer kind, state or reason) is additive, not breaking; the CHANGELOG entry names the new value.
+
 Each needs a **minor** version bump while the package is 0.x (a major one from 1.0), and an entry under a **Breaking**
 heading in `CHANGELOG.md`. Patch releases never break a stable export. A beta export may change in any minor release; the
 CHANGELOG says so.

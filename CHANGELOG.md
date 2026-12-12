@@ -10,7 +10,8 @@ history (`git log --oneline`, the `release:` commits).
 ### Added
 
 - The change's `proposer_kind` type accepts `'system'`: a change a Clearance component registered on its own. The
-  views treat it like `person`. Type only; no runtime change.
+  views treat it like `person`. Type only; no runtime change. Hosts that switch exhaustively over `ProposerKind`, or key a `Record` by it, need a
+  `system` case.
 
 ## [0.3.0] - 2026-12-06
 
