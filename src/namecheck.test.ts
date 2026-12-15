@@ -18,7 +18,9 @@ const HANGAR = /hangar\.io|hangarplatform|\bHangar /;
 
 // Tests and their fixtures may name the platform the product came from, as sample data.
 function isFixture(rel: string): boolean {
-  const base = rel.split('/').pop()!;
+  const parts = rel.split('/');
+  const base = parts.pop()!;
+  if (parts.some(d => /fixture|^__mocks__$|^testdata$|^__tests__$/i.test(d))) return true;
   return /\.test\.tsx?$/.test(base) || /fixture/i.test(base) || /^fake[A-Z]/.test(base) || base === 'setupTests.ts' || base === ALLOW;
 }
 
@@ -82,6 +84,7 @@ it('matches what it is meant to and catches each kind of drift', () => {
   for (const s of ['const g = "clearance.hangar.io"', '"https://hangarplatform.dev/x"', '"name": "Hangar Clearance"']) expect(HANGAR.test(s)).toBe(true);
   for (const s of ['hangar-prod', 'a hangar', 'Hangar-']) expect(HANGAR.test(s)).toBe(false);
   expect(isFixture('kit/x.test.tsx') && isFixture('views/a/bundleFixture.ts') && isFixture('kit/fakeTransport.ts')).toBe(true);
+  expect(isFixture('views/a/__fixtures__/bundle.json') && isFixture('views/a/fixtures/x.ts') && isFixture('kit/__mocks__/x.ts')).toBe(true);
   expect(isFixture('kit/ProductMark.tsx') || isFixture('kit/format.ts')).toBe(false);
   const files = new Set(['a.ts', 'b.ts', 'c.ts', 'x.test.ts']);
   const allow = parseAllow('# header\na.ts 2\nb.ts 3\ngone.ts 1\nx.test.ts 1\n');
