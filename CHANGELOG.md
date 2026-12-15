@@ -9,6 +9,10 @@ history (`git log --oneline`, the `release:` commits).
 
 ### Added
 
+- `src/namecheck.test.ts`, the name guard: fails when a file under `src/` (tests and fixtures aside) gains a line naming
+  Hangar beyond its count in `src/namecheck.allow.txt`, when a count is higher than the file's real count, or when the
+  list names a file that is gone. The list only shrinks. The test prints the total (`namecheck: total src=...`).
+
 - The change's `proposer_kind` type accepts `'system'`: a change a Clearance component registered on its own. The
   views treat it like `person`. Type only; no runtime change. Hosts that switch exhaustively over `ProposerKind`, or key a `Record` by it, need a
   `system` case.
