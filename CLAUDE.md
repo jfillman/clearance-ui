@@ -39,7 +39,8 @@ fixtures are in `e2e/`. A new page or tab adds a line to `PAGES` in `e2e/layout.
   enforces it). Kit changes are made here, not in a host.
 - **Tokens only.** Colours come from the tokens; `src/kit/styleRatchet.test.ts` refuses hex colours elsewhere.
 - **Stand alone.** Nothing here may need a Hangar repository, service or name to build or run. The family look is
-  intended; a code dependency on a Hangar repository is not.
+  intended; a code dependency on a Hangar repository is not. `src/namecheck.test.ts` counts the lines naming Hangar in `src/` against
+  `src/namecheck.allow.txt`: reword a new one; when you remove one, lower the count in the same PR.
 - **Public repository.** No customer names, pricing, business reasoning or hosted-service internals in code, docs,
   commits, PRs or issues.
 - **Releases** follow `RELEASING.md`: bump `package.json`, rebuild and commit `dist/` in a `release: vX.Y.Z (...)` PR;

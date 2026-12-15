@@ -1,0 +1,4 @@
+# SEP-1: the files under src/ (tests and fixtures aside) allowed to name Hangar (hangar.io, hangarplatform, "Hangar "),
+# with the number of lines each may hold (src/namecheck.test.ts). Only ever shrink it: a file that is reworded lowers
+# its count in the same PR; a new mention is reworded, not added here.
+kit/ProductMark.tsx 2
