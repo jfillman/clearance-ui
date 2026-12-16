@@ -9,8 +9,9 @@ history (`git log --oneline`, the `release:` commits).
 
 ### Security
 
-- Build and test tooling only, nothing in the published `dist/` changes: `vite` 5 to 6.4, `tar` 7 to 8 and `websocket-driver`
-  0.7 to 0.8 (narrow `resolutions`), plus `node-forge` and `terser` patch updates in `yarn.lock`.
+- Vulnerable build and test tools updated: `vite` 5 to 6.4, `tar` 7 to 8 and `websocket-driver` 0.7 to 0.8 (narrow
+  `resolutions`), plus `node-forge` and `terser` patch updates in `yarn.lock`. None of them is part of the plugin's
+  published `dist/`, which does not change. The web app bundle attached to a release is now built with `vite` 6.
 
 ### Added
 
