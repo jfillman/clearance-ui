@@ -614,9 +614,9 @@ function ExceptionsView({ now: nowProp, initialScope, initialOpen, initialWindow
       search && /* @__PURE__ */ jsx(TextLink, { onClick: () => setSearch(""), children: "Clear" })
     ] }),
     scopes.data && scopes.data.scopes.length === 0 && !scopes.failure && /* @__PURE__ */ jsxs(Hint, { children: [
-      "No observed scope is known. Clearance does not list its scopes yet; set ",
+      "No observed scope is known. Clearance does not list its scopes yet; set the ",
       /* @__PURE__ */ jsx("code", { children: "clearance.observeScopes" }),
-      " in Backstage's config until it does."
+      " setting until it does."
     ] }),
     readError !== void 0 && /* @__PURE__ */ jsx(TabError, { error: new Error(readDeniedText(readError)), what: "exceptions" }),
     active && /* @__PURE__ */ jsx(CoverageBanner, { scope: active, statement: cov.data, error: cov.error, busy: cov.busy, retryAt: cov.retryAt, staleSince: cov.stale ? cov.updatedAt : void 0, now }),
