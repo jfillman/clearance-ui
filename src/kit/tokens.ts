@@ -1,10 +1,10 @@
 import { useTheme } from '@material-ui/core/styles';
 
-// Clearance's own tokens, the same values as Tower's brand tokens (tower src/brand/tokens.ts) so the two plugins
+// Clearance's own tokens, the same values as the family's brand tokens so the two plugins
 // look like one product, but copied here because this package must install where there is no Tower: the Clearance
 // plugin can never import it (Autopilot and Clearance in Backstage: UI design, 2026-10-30). Amber is what waits on
-// a person, sky what is moving, good and bad the verdicts. The amber has four tokens, one per job (Tower
-// docs/design-system.md): `amberFill` behind text (text on it is `onAmber`), `amber` for strokes and dots, `amberText`
+// a person, sky what is moving, good and bad the verdicts. The amber has four tokens, one per job:
+// `amberFill` behind text (text on it is `onAmber`), `amber` for strokes and dots, `amberText`
 // for amber words on a panel, and `amberSoft`/`amberLine`/`amberInk` for the warn tint. Never `color: t.amber` on text.
 
 export interface ClearanceTokens {
@@ -105,5 +105,5 @@ export function useClearanceTokens(): ClearanceTokens {
 export const fontDisplay = '"IBM Plex Sans Condensed", "IBM Plex Sans", sans-serif';
 export const fontBody = '"IBM Plex Sans", -apple-system, "Segoe UI", sans-serif';
 export const fontMono = '"IBM Plex Mono", "SFMono-Regular", Consolas, monospace';
-/** Tower's type scale: nothing under 11px. */
+/** The family's type scale: nothing under 11px. */
 export const fontScale = { xs: 11, sm: 12, md: 13, lg: 15, xl: 18, x2: 22, x3: 32 } as const;

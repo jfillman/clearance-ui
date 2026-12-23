@@ -732,7 +732,7 @@ export function ExceptionsView({ now: nowProp, initialScope, initialOpen, initia
       </FilterBar>
 
       {scopes.data && scopes.data.scopes.length === 0 && !scopes.failure && (
-        <Hint>No observed scope is known. Clearance does not list its scopes yet; set <code>clearance.observeScopes</code> in Backstage's config until it does.</Hint>
+        <Hint>No observed scope is known. Clearance does not list its scopes yet; set the <code>clearance.observeScopes</code> setting until it does.</Hint>
       )}
       {readError !== undefined && <TabError error={new Error(readDeniedText(readError))} what="exceptions" />}
 

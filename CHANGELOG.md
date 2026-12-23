@@ -23,6 +23,13 @@ history (`git log --oneline`, the `release:` commits).
   views treat it like `person`. Type only; no runtime change. Hosts that switch exhaustively over `ProposerKind`, or key a `Record` by it, need a
   `system` case.
 
+### Changed
+
+- Comments that cited Tower's or the platform's source tree now describe the behaviour, and the Exceptions hint for a
+  missing observed scope names the `clearance.observeScopes` setting without assuming the host. The two lines in
+  `ProductMark.tsx` that named Hangar are reworded, so `src/namecheck.allow.txt` drops from 2 lines to none. No behaviour
+  change; the `ProductMark` product list is untouched.
+
 ## [0.3.0] - 2026-12-06
 
 ### Added

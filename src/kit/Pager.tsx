@@ -3,7 +3,7 @@ import type { Theme } from '@material-ui/core/styles';
 import { Button, Count, FilterSelect } from './kit';
 import { fontMono, fontScale, tokensForTheme } from './tokens';
 
-/** Rows per page, the house set (Evidence and Tower use the same four). */
+/** Rows per page, the house set (the Evidence view and the family's other tables use the same four). */
 export const PAGE_SIZES = [10, 25, 50, 100] as const;
 export const DEFAULT_PAGE_SIZE = 50;
 

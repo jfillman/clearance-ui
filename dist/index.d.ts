@@ -644,7 +644,7 @@ declare function useClearanceTokens(): ClearanceTokens;
 declare const fontDisplay = "\"IBM Plex Sans Condensed\", \"IBM Plex Sans\", sans-serif";
 declare const fontBody = "\"IBM Plex Sans\", -apple-system, \"Segoe UI\", sans-serif";
 declare const fontMono = "\"IBM Plex Mono\", \"SFMono-Regular\", Consolas, monospace";
-/** Tower's type scale: nothing under 11px. */
+/** The family's type scale: nothing under 11px. */
 declare const fontScale: {
     readonly xs: 11;
     readonly sm: 12;
@@ -666,9 +666,9 @@ interface TimeOptions {
     /** A BCP 47 tag ("en-US"); the viewer's own when left out. */
     locale?: string;
 }
-/** The moment of day in the viewer's zone, as Tower's `toLocaleTimeString`: `9:13:42 AM`. */
+/** The moment of day in the viewer's zone, as `toLocaleTimeString` gives it: `9:13:42 AM`. */
 declare function clock(iso: string | null | undefined, o?: TimeOptions): string;
-/** The date and time in the viewer's zone, as Tower's `formatDateTime` (`Date#toLocaleString`): `10/31/2026, 9:13:42 AM`. */
+/** The date and time in the viewer's zone, as `Date#toLocaleString` gives it: `10/31/2026, 9:13:42 AM`. */
 declare function dateTime(iso: string | null | undefined, o?: TimeOptions): string;
 /** A compact month, day and minute in the viewer's zone, for a table cell: `10/31, 09:13`. */
 declare function dateTimeShort(iso: string | null | undefined, o?: TimeOptions): string;
@@ -693,7 +693,7 @@ declare const RUNS_IN_TEXT: Record<'cluster' | 'client', {
     label: string;
     why: string;
 }>;
-/** onMouseDown for a clickable control inside Tower's nested-scroll page: a native click-to-focus there scrolls the
+/** onMouseDown for a clickable control inside a host page that scrolls in a nested container: a native click-to-focus there scrolls the
  *  wrong ancestor to the top. The click still fires; keyboard focus is untouched. */
 declare const preventFocusScroll: (e: {
     preventDefault: () => void;
@@ -1379,7 +1379,7 @@ declare function CoverageStrip({ only }: {
     only?: string[];
 }): react.JSX.Element | null;
 
-/** Rows per page, the house set (Evidence and Tower use the same four). */
+/** Rows per page, the house set (the Evidence view and the family's other tables use the same four). */
 declare const PAGE_SIZES: readonly [10, 25, 50, 100];
 declare const DEFAULT_PAGE_SIZE = 50;
 /** The rows a page shows, with the page clamped into range (a filter can leave fewer pages than the one asked for). */

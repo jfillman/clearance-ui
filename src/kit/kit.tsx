@@ -4,9 +4,9 @@ import { preventFocusScroll } from './format';
 import { useClearanceTokens } from './tokens';
 import { useBlocks, useControls, useData, useFeedback, useSection, useStatus, useUi } from './kitStyles';
 
-// The Clearance and Autopilot plugins' kit: the same pieces and rules as Tower's src/ui (docs/design-system.md there),
+// The Clearance and Autopilot plugins' kit: the same pieces and rules as the Tower design system the family shares,
 // rebuilt against ClearanceTokens because these plugins install without Tower and can never import it. Names match
-// Tower's so a view reads the same in both. The rules, short:
+// that system's so a view reads the same in both. The rules, short:
 //
 //   tokens, never hex · the type scale (11/12/13/15/18/22/32) only · amber is attention, sky is motion
 //   four kinds of control: Action = Button (a box, one amber primary, only when it is the next step);

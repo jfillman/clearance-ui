@@ -5,8 +5,8 @@ import { readdirSync, readFileSync, statSync } from 'fs';
 import { join, relative } from 'path';
 
 // The Clearance and Autopilot plugins look like Tower because they use one kit (kit.tsx, kitStyles.ts here), written
-// to Tower's docs/design-system.md. This is the cheap version of Tower's `yarn ratchet` (scripts/style-ratchet.mjs): it
-// scans the kit's and the views' source and fails on the drift Tower's overhaul removed, so it cannot creep back. Every
+// to the family's design-system rules. This is a cheap ratchet: it scans the kit's and the views' source and fails on
+// the drift that an earlier look overhaul removed, so it cannot creep back. Every
 // count is zero; a view that needs a look the kit lacks adds it to the kit, not to the view.
 
 const ROOT = join(__dirname, '..');

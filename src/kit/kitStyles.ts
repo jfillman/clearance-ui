@@ -2,9 +2,8 @@ import { makeStyles } from '@material-ui/core/styles';
 import type { Theme } from '@material-ui/core/styles';
 import { fontBody, fontDisplay, fontMono, fontScale as s, tokensForTheme } from './tokens';
 
-// The Clearance and Autopilot plugins' look, the same one Tower's kit draws (tower src/ui/styles.ts and
-// docs/design-system.md), written against ClearanceTokens because these plugins cannot import Tower. Change the two
-// together. Several hooks rather than one big sheet: makeStyles with function values builds every rule per hook call,
+// The Clearance and Autopilot plugins' look, the same one the family's Tower kit draws, written against
+// ClearanceTokens because these plugins cannot import Tower. When the family look changes, change both. Several hooks rather than one big sheet: makeStyles with function values builds every rule per hook call,
 // so a Button does not pay for the table and callout rules. The callbacks read the tokens from the theme (not from
 // props), so each sheet is built once per theme, not once per component instance.
 

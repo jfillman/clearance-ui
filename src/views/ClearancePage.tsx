@@ -11,7 +11,7 @@ import { MapTab } from './map';
 import { AttestationsView } from './attestations/AttestationsView';
 
 // The Clearance page: its own header and tab bar, views by ?view=clearances|evidence|coverage|attestations|map|policy (map&target=<id> is one environment's detail; evidence&app= and coverage&scope= arrive pre-filtered from it; coverage&tab=open|not-attributed|limits picks the Coverage tab; ?view=exceptions is the old link for coverage&tab=open and still lands there) (clearances&change=<id>
-// is the clearance-gate check's PR-comment link). Tower reads these; nothing here
+// is the clearance-gate check's PR-comment link). A host may link to these; nothing here
 // edits a record or a rule (a policy change is a Clearance release or a PR).
 
 export type ClearanceView = 'clearances' | 'evidence' | 'coverage' | 'attestations' | 'map' | 'policy';
