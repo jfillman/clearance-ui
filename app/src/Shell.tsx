@@ -4,7 +4,9 @@ import { CssBaseline } from '@material-ui/core';
 import { ThemeProvider } from '@material-ui/core/styles';
 import { ClearanceTransportProvider, type ClearanceTransport } from '../../src';
 import { Pages } from './Pages';
+import { ReauthNotice } from './ReauthNotice';
 import { TopNav } from './TopNav';
+import type { ReauthState } from './transport';
 import type { WebSession } from './session';
 import { themeFor } from './theme';
 import { useScheme } from './useScheme';
@@ -17,11 +19,13 @@ export interface ShellProps {
   transport: ClearanceTransport;
   session: () => Promise<WebSession | null>;
   signOut?: () => void;
+  /** The step-up sign-in a refused write waits on; the shell shows a notice while one is pending. */
+  reauth?: ReauthState;
   /** The router (default: the browser's). Tests pass a MemoryRouter. */
   router?: (children: ReactNode) => ReactNode;
 }
 
-export function Shell({ transport, session, signOut, router }: ShellProps) {
+export function Shell({ transport, session, signOut, reauth, router }: ShellProps) {
   const scheme = useScheme();
   const theme = useMemo(() => themeFor(scheme), [scheme]);
   const [who, setWho] = useState<WebSession | null>(null);
@@ -36,6 +40,7 @@ export function Shell({ transport, session, signOut, router }: ShellProps) {
   const body = (
     <>
       <TopNav session={who} onSignOut={out} />
+      {reauth && <ReauthNotice reauth={reauth} />}
       <Pages />
     </>
   );

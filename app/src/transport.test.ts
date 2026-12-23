@@ -60,14 +60,25 @@ it('no session at /auth/session sends the person to sign in and a write is not s
   expect(calls.map(c => c.url)).toEqual(['/auth/session']);
 });
 
-it('a 401 with X-Clearance-Reauth (a stale sign-in on a write) goes where the header says, and the write is not replayed', async () => {
+it('a 401 with X-Clearance-Reauth (a stale sign-in on a write) waits for Continue, then goes where the header says; the write is not replayed', async () => {
   const reauth = '/auth/login?reauth=1&max_age=300&return=%2Fclearances';
   const { shell, calls, assigned } = setup(url =>
     url === '/auth/session' ? { status: 200, body: session } : { status: 401, body: { error: 'sign in again', rule: 'DG-AUTH-NOT-FRESH', max_age: '5m0s', age: '47m0s' }, headers: { 'X-Clearance-Reauth': reauth } },
   );
+  const heard: Array<string | null> = [];
+  shell.reauth.subscribe(() => heard.push(shell.reauth.pending()));
   const err = await shell.transport.post('/v1/clearances/c1/clear').catch(e => e);
   expect(err).toBeInstanceOf(TransportError);
   expect((err as any).body.rule).toBe('DG-AUTH-NOT-FRESH');
+  // The notice is up and the page has not left.
+  expect(shell.reauth.pending()).toBe(reauth);
+  expect(assigned).toEqual([]);
+  shell.reauth.proceed();
+  expect(assigned).toEqual([reauth]);
+  expect(shell.reauth.pending()).toBeNull();
+  expect(heard).toEqual([reauth, null]);
+  // Continue twice follows once.
+  shell.reauth.proceed();
   expect(assigned).toEqual([reauth]);
   expect(calls.filter(c => c.url === '/api/write/v1/clearances/c1/clear')).toHaveLength(1);
 });
@@ -75,6 +86,7 @@ it('a 401 with X-Clearance-Reauth (a stale sign-in on a write) goes where the he
 it('never navigates off the server for a reauth header that is not an /auth/ path', async () => {
   const { shell, assigned } = setup(() => ({ status: 401, body: {}, headers: { 'X-Clearance-Reauth': 'https://evil.example/steal' } }));
   await shell.transport.get('/v1/evidence').catch(() => undefined);
+  expect(shell.reauth.pending()).toBeNull();
   expect(assigned).toEqual([`/auth/login?return=${encodeURIComponent('/evidence?app=gate-api')}`]);
 });
 
