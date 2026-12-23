@@ -16,7 +16,7 @@ export function relativeTime(iso: string | null | undefined, now: number = Date.
   return ms >= 0 ? text : `in ${text}`;
 }
 
-// Times are shown in the viewer's own time zone and locale (the way Tower does: Date#toLocaleString), with the UTC
+// Times are shown in the viewer's own time zone and locale (Date#toLocaleString), with the UTC
 // moment on hover (`utcDateTime`, `whenTitle`, the <Time> component). A test pins `timeZone` and `locale`; the views
 // pass neither, so the browser's own are used.
 
@@ -33,14 +33,14 @@ const parse = (iso: string | null | undefined): Date | undefined => {
   return Number.isNaN(d.getTime()) ? undefined : d;
 };
 
-/** The moment of day in the viewer's zone, as Tower's `toLocaleTimeString`: `9:13:42 AM`. */
+/** The moment of day in the viewer's zone, as `toLocaleTimeString` gives it: `9:13:42 AM`. */
 export function clock(iso: string | null | undefined, o: TimeOptions = {}): string {
   const d = parse(iso);
   if (!d) return iso ?? '';
   return d.toLocaleTimeString(o.locale, { timeZone: o.timeZone });
 }
 
-/** The date and time in the viewer's zone, as Tower's `formatDateTime` (`Date#toLocaleString`): `10/31/2026, 9:13:42 AM`. */
+/** The date and time in the viewer's zone, as `Date#toLocaleString` gives it: `10/31/2026, 9:13:42 AM`. */
 export function dateTime(iso: string | null | undefined, o: TimeOptions = {}): string {
   const d = parse(iso);
   if (!d) return iso ?? '';
@@ -97,6 +97,6 @@ export const RUNS_IN_TEXT: Record<'cluster' | 'client', { label: string; why: st
   client: { label: 'your MCP client', why: 'No runtime: a person opens a session from their own MCP client, which is the loop. Clearance enforces every tool call; model calls are the client\'s own and are not counted.' },
 };
 
-/** onMouseDown for a clickable control inside Tower's nested-scroll page: a native click-to-focus there scrolls the
+/** onMouseDown for a clickable control inside a host page that scrolls in a nested container: a native click-to-focus there scrolls the
  *  wrong ancestor to the top. The click still fires; keyboard focus is untouched. */
 export const preventFocusScroll = (e: { preventDefault: () => void }) => e.preventDefault();

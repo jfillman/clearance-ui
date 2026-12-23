@@ -1,9 +1,8 @@
 import { useClearanceTokens } from './tokens';
 
-// The Hangar instrument dial (ring, eight ticks, amber heading bug at 12 o'clock) with the product's glyph in the
-// centre, as hangar/brand/marks/<product>-inline.svg draws it; change both together. Inline rendering: the page's own
-// surface is the background. Tower's HangarMark draws the same dial for every Hangar product; this copy exists so the
-// Autopilot and Clearance plugins carry their marks without importing Tower (hangar/brand/README.md).
+// The family's instrument dial (ring, eight ticks, amber heading bug at 12 o'clock) with the product's glyph in the
+// centre. Inline rendering: the page's own surface is the background. Every product in the family draws the same dial;
+// this copy exists so the Autopilot and Clearance plugins carry their marks without importing a host's mark component.
 //
 //   autopilot  nose held between brackets (heading hold)   amber: an agent acting on its own needs supervision
 //   clearance  check mark over a hold-short line            good green: the product whose whole job is to say a
