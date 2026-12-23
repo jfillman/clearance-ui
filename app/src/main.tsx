@@ -11,4 +11,4 @@ async function signOut() {
   window.location.assign('/');
 }
 
-createRoot(document.getElementById('root')!).render(<Shell transport={shell.transport} session={shell.session} signOut={signOut} />);
+createRoot(document.getElementById('root')!).render(<Shell transport={shell.transport} session={shell.session} signOut={signOut} reauth={shell.reauth} />);

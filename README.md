@@ -21,8 +21,10 @@ The shell holds no token. `clearance web` signs the person in at the people IdP 
 
 - sends `X-CSRF-Token` on every non-GET;
 - on a **401** goes to `/auth/login?return=<this page>`;
-- on a **401 with `X-Clearance-Reauth`** (the core refused a write because the sign-in is too old) goes where the header
-  says, a fresh login that returns to the page; the write is not replayed, the person repeats it.
+- on a **401 with `X-Clearance-Reauth`** (the core refused a write because the sign-in is too old) shows a notice, "Sign
+  in again to confirm this action; you will come back here and need to repeat it", and goes where the header says, a
+  fresh login that returns to the page, only when the person presses Continue; the write is not replayed, the person
+  repeats it.
 
 It is strict-CSP compatible (`script-src 'self'`): no inline script, one hashed entry under `assets/`. See
 [docs/web-ui-bundle.md](docs/web-ui-bundle.md) for building it and getting it into Clearance's release.

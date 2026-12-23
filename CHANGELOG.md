@@ -15,6 +15,12 @@ history (`git log --oneline`, the `release:` commits).
 
 ### Added
 
+- The web app's step-up sign-in says why before it leaves the page. On a 401 with `X-Clearance-Reauth` the shell shows
+  a notice ("Sign in again to confirm this action; you will come back here and need to repeat it") with a Continue
+  button, and goes to the sign-in only when it is pressed; before, it navigated at once and the message could not be
+  read. The refused write is still not replayed. `createShellTransport` returns a `reauth` handle for the shell; the
+  package `src/` is unchanged, so `dist/` does not change.
+
 - `src/namecheck.test.ts`, the name guard: fails when a file under `src/` (tests and fixtures aside) gains a line naming
   Hangar beyond its count in `src/namecheck.allow.txt`, when a count is higher than the file's real count, or when the
   list names a file that is gone. The list only shrinks. The test prints the total (`namecheck: total src=...`).

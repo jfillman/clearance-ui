@@ -395,7 +395,8 @@ core verifies the token itself, so the person's allowlist, roles and who-may-cle
 Every operation is available, including those that need a **fresh sign-in**. The core refuses a write whose sign-in is
 older than the deployment allows (`CLEARANCE_FRESH_AUTH_TIER2`, `CLEARANCE_FRESH_AUTH_TIER3_BREAKGLASS`) with HTTP 401 and
 `rule: "DG-AUTH-NOT-FRESH"`; the host sends the person through a fresh sign-in and the person repeats the action. The shell
-does this when `clearance web` adds the `X-Clearance-Reauth` header to the 401 and tells the page where to go.
+does this when `clearance web` adds the `X-Clearance-Reauth` header to the 401 and tells the page where to go: it first
+shows a notice saying why, and follows the URL when the person presses Continue.
 
 ### Delegate
 
