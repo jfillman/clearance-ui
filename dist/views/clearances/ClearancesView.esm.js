@@ -33,7 +33,7 @@ function stateTone(s) {
 function stillNeeds(c) {
   const r = c.requirement;
   if (!r) return "";
-  const have = (role) => c.approvals.filter((a) => a.role === role).length;
+  const have = (role) => c.approvals.filter((a) => a.role === role && !a.set_aside).length;
   const parts = [];
   if (r.owner - have("owner") > 0) parts.push(`${r.owner - have("owner")} from ${shortPrincipal(r.ownerGroup)}`);
   if (r.outside - have("outside") > 0) parts.push(`${r.outside - have("outside")} from ${r.outsideGroups.map(shortPrincipal).join(" or ")}`);
@@ -118,7 +118,8 @@ function ClearanceDetail({ change, onChanged }) {
               a.via ? ", via Tower" : "",
               ", ",
               /* @__PURE__ */ jsx(Time, { iso: a.at }),
-              ")"
+              ")",
+              a.set_aside ? ` does not count: ${a.set_aside}` : ""
             ] }, `${a.person}-${i}`)) : "none" }),
             change.deny_reason && /* @__PURE__ */ jsxs(Fact, { label: "Denied", children: [
               shortPrincipal(change.denied_by),

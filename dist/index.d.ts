@@ -254,6 +254,8 @@ interface ChangeApproval {
     via: string | null;
     role: 'owner' | 'outside';
     at: string;
+    /** Why the approval no longer counts; absent when it counts. The core keeps it in the history. */
+    set_aside?: string;
 }
 interface ChangeObject {
     apiVersion: string;
@@ -1517,7 +1519,7 @@ declare function ClearancePage(): react.JSX.Element;
 
 /** A change's state: holding waits on a person (warn), cleared is ok, denied is bad, expired is neutral. */
 declare function stateTone(s: ChangeState): StatusTone;
-/** What a holding change still needs, in words. */
+/** What a holding change still needs, in words. An approval that was set aside does not count. */
 declare function stillNeeds(c: Pick<Change, 'requirement' | 'approvals'>): string;
 declare function ClearanceDetail({ change, onChanged }: {
     change: Change;
