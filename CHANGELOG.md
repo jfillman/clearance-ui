@@ -11,7 +11,7 @@ history (`git log --oneline`, the `release:` commits).
 
 - `ProductMark` no longer draws the Autopilot mark: `Product` is now `'clearance'` only. Both exports are beta, so a minor
   release may do this. A host that passed `product="autopilot"` must draw that mark itself; without a change it no longer
-  type-checks, and untyped code would show the Clearance mark.
+  type-checks, and code that is not type-checked shows the empty dial.
 
 ### Fixed
 

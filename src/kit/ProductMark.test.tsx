@@ -1,5 +1,5 @@
 import { render, screen } from '@testing-library/react';
-import { ProductMark } from './ProductMark';
+import { ProductMark, type Product } from './ProductMark';
 
 it('draws the check over the hold-short line on the dial, with the amber heading bug', () => {
   render(
@@ -19,4 +19,11 @@ it('draws the check over the hold-short line on the dial, with the amber heading
     expect(mark.querySelectorAll('g > line')).toHaveLength(8);
     expect(mark.querySelector('polygon[points="44,2 52,2 48,9"]')).toBeTruthy();
   }
+});
+
+it("does not draw Clearance's mark under another name", () => {
+  render(<ProductMark product={'autopilot' as Product} />); // code that is not type-checked
+  const mark = screen.getByRole('img', { name: 'autopilot mark' });
+  expect(mark.querySelectorAll('circle')).toHaveLength(1);
+  expect(mark.querySelector('path')).toBeNull();
 });

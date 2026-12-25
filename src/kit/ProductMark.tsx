@@ -22,9 +22,14 @@ export function ProductMark({ product, size = 24 }: { product: Product; size?: n
         ))}
       </g>
       <polygon points="44,2 52,2 48,9" fill={t.amber} />
-      <path d="M35,37 L44.5,46.5 L61.5,29.5" fill="none" stroke={t.good} strokeWidth={4.5} strokeLinecap="round" strokeLinejoin="round" />
-      <line x1="29" y1="57" x2="67" y2="57" stroke={t.good} strokeWidth={3.2} strokeLinecap="round" />
-      <line x1="29" y1="65" x2="67" y2="65" stroke={t.good} strokeWidth={3.2} strokeDasharray="5.5 4.3" />
+      {/* A name this package does not have, from code that is not type-checked, gets the dial alone and not Clearance's mark. */}
+      {product === 'clearance' && (
+        <>
+          <path d="M35,37 L44.5,46.5 L61.5,29.5" fill="none" stroke={t.good} strokeWidth={4.5} strokeLinecap="round" strokeLinejoin="round" />
+          <line x1="29" y1="57" x2="67" y2="57" stroke={t.good} strokeWidth={3.2} strokeLinecap="round" />
+          <line x1="29" y1="65" x2="67" y2="65" stroke={t.good} strokeWidth={3.2} strokeDasharray="5.5 4.3" />
+        </>
+      )}
     </svg>
   );
 }
