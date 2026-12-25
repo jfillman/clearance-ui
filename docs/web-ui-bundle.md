@@ -5,7 +5,11 @@
 ```
 index.html              the entry (no inline script; one module script)
 assets/index-<hash>.js  content-hashed, so `clearance web` may cache it for a year
+THIRD-PARTY-LICENSES.txt  the licence texts of the npm packages whose code is in the bundle
 ```
+
+The build writes the licence texts itself, from the modules that ended up in the bundle (`scripts/licence-texts.mjs`). It
+fails and names the package when one has no licence file.
 
 This is exactly the contract of `clearance web` (clearance `docs/web.md`, "Building the bundle in"): `index.html` is the
 entry, files under `assets/` are hashed, everything else is revalidated, an unknown path without an extension serves

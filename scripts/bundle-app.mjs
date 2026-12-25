@@ -26,6 +26,11 @@ if (unhashed.length) {
   console.error('files under assets/ without a content hash: ' + unhashed.join(', '));
   process.exit(1);
 }
+// The bundle is distributed with the licence texts of the code in it (scripts/licence-texts.mjs writes them).
+if (!existsSync(join(dist, 'THIRD-PARTY-LICENSES.txt'))) {
+  console.error('app/dist/THIRD-PARTY-LICENSES.txt is missing: run `yarn app:build` first.');
+  process.exit(1);
+}
 const { version } = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8'));
 const out = join(root, 'out');
 mkdirSync(out, { recursive: true });
