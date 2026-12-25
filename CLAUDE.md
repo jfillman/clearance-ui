@@ -19,6 +19,7 @@ Node 20 with corepack; Yarn 4 is pinned in `.yarn/releases`.
 corepack enable
 yarn install --immutable
 yarn lint && yarn tsc && CI=true yarn test --ci
+node --test scripts/*.test.mjs
 yarn build && yarn check-dist
 yarn app:build && yarn app:bundle
 ```

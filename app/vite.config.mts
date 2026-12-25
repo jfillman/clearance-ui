@@ -1,6 +1,7 @@
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 import { fileURLToPath } from 'node:url';
+import licenceTexts from '../scripts/licence-texts.mjs';
 
 // The shell is built apart from the package: `yarn app:build` writes app/dist, the directory `clearance web` embeds
 // (clearance docs/web.md, "Building the bundle in"). The contract with that server: index.html is the entry, every
@@ -9,7 +10,8 @@ import { fileURLToPath } from 'node:url';
 export default defineConfig({
   root: fileURLToPath(new URL('.', import.meta.url)),
   base: '/',
-  plugins: [react()],
+  // licenceTexts writes THIRD-PARTY-LICENSES.txt beside index.html, from the modules that are in the bundle.
+  plugins: [react(), licenceTexts()],
   build: {
     outDir: 'dist',
     emptyOutDir: true,
