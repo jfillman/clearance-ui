@@ -359,7 +359,7 @@ Declared in `package.json` `peerDependencies`. The package has no `dependencies`
 |---|---|
 | `react` | `^17.0.0 \|\| ^18.0.0` |
 | `react-dom` | `^17.0.0 \|\| ^18.0.0` |
-| `react-router-dom` | `^6.3.0` |
+| `react-router-dom` | `^6.3.0 \|\| ^7.0.0` |
 | `@material-ui/core` (Material UI v4) | `^4.12.2` |
 
 The host's versions must satisfy these ranges. Raising one to a new major is a breaking change.
