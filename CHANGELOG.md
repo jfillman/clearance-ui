@@ -7,6 +7,8 @@ history (`git log --oneline`, the `release:` commits).
 
 ## [Unreleased]
 
+## [0.5.0] - 2026-12-26
+
 ### Removed
 
 - `ProductMark` no longer draws the Autopilot mark: `Product` is now `'clearance'` only. Both exports are beta, so a minor
