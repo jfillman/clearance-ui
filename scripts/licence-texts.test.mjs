@@ -4,7 +4,7 @@ import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { test } from 'node:test';
-import { render } from './licence-texts.mjs';
+import licenceTexts, { render } from './licence-texts.mjs';
 
 function project(files) {
   const root = mkdtempSync(join(tmpdir(), 'licence-texts-'));
@@ -60,4 +60,20 @@ test('a package without a licence file fails the build and is named', () => {
 
 test('a build with no third-party module is refused: the plugin did not see it', () => {
   assert.throws(() => render([project(files)('app/src/main.tsx')]), /did not see the build/);
+});
+
+test('a stylesheet, font or image in the bundle fails the build and is named', () => {
+  const at = project(files);
+  const run = extra => {
+    const emitted = [];
+    const bundle = {
+      'index.html': { type: 'asset', fileName: 'index.html' },
+      'assets/index-abcdefgh.js': { type: 'chunk', fileName: 'assets/index-abcdefgh.js', modules: { [at('node_modules/plain/index.js')]: { renderedLength: 1 } } },
+      ...extra,
+    };
+    licenceTexts().generateBundle.call({ emitFile: f => emitted.push(f.fileName) }, {}, bundle);
+    return emitted;
+  };
+  assert.deepEqual(run({}), ['THIRD-PARTY-LICENSES.txt']);
+  assert.throws(() => run({ 'assets/x.woff2': { type: 'asset', fileName: 'assets/x.woff2' } }), /assets\/x\.woff2/);
 });

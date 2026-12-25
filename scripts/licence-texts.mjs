@@ -88,15 +88,27 @@ export function render(ids, exceptions = EXCEPTIONS) {
   return `The Clearance web UI contains code of these ${keys.length} npm packages. Their licence texts follow.\n\n${keys.join('\n')}\n\n${body.join('\n')}`;
 }
 
+// unknownAssets are the files of the build whose origin the plugin cannot name: it sees the code in the chunks, so a
+// library's stylesheet, font or image would ship without a text.
+export function unknownAssets(bundle) {
+  return Object.values(bundle).filter(f => f.type !== 'chunk' && f.fileName !== 'index.html' && f.fileName !== FILE).map(f => f.fileName).sort();
+}
+
 export default function licenceTexts() {
   return {
     name: 'clearance-licence-texts',
     apply: 'build',
+    // After every other plugin, so that what they add is seen too.
+    enforce: 'post',
     generateBundle(_, bundle) {
       const ids = new Set();
       for (const chunk of Object.values(bundle)) {
         if (chunk.type !== 'chunk') continue;
         for (const [id, m] of Object.entries(chunk.modules)) if (m.renderedLength > 0) ids.add(id);
+      }
+      const unknown = unknownAssets(bundle);
+      if (unknown.length) {
+        throw new Error(`the bundle holds files whose licence is not looked up: ${unknown.join(', ')}. Teach scripts/licence-texts.mjs where they come from`);
       }
       this.emitFile({ type: 'asset', fileName: FILE, source: render(ids) });
     },
