@@ -7,6 +7,12 @@ history (`git log --oneline`, the `release:` commits).
 
 ## [Unreleased]
 
+### Removed
+
+- `ProductMark` no longer draws the Autopilot mark: `Product` is now `'clearance'` only. Both exports are beta, so a minor
+  release may do this. A host that passed `product="autopilot"` must draw that mark itself; without a change it no longer
+  type-checks, and untyped code would show the Clearance mark.
+
 ### Fixed
 
 - The Clearances page no longer counts an approval that the core set aside, so Needs names who is still missing. The

@@ -1247,7 +1247,7 @@ interface Hold {
 }
 declare function useClearanceWrite(): ClearanceWrite;
 
-type Product = 'autopilot' | 'clearance';
+type Product = 'clearance';
 declare function ProductMark({ product, size }: {
     product: Product;
     size?: number;
