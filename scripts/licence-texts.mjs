@@ -3,7 +3,7 @@
 // finds the npm package each came from, and writes THIRD-PARTY-LICENSES.txt at the root of the build. A package without
 // a licence file fails the build and is named: its text must travel with the bundle.
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
-import { dirname, join, sep } from 'node:path';
+import { dirname, join, normalize, sep } from 'node:path';
 
 export const FILE = 'THIRD-PARTY-LICENSES.txt';
 
@@ -30,10 +30,10 @@ export function packageDir(file) {
   return join(file.slice(0, at + mark.length), ...name);
 }
 
-// modulePath is the file of a Rollup module id: plugins put \0 before it and ?query after it. A helper that a build tool
-// makes up has no file.
+// modulePath is the file of a Rollup module id: plugins put \0 before it and ?query after it, and Vite
+// writes it with / on every system. A helper that a build tool makes up has no file.
 export function modulePath(id) {
-  const file = id.replace(/^\0+/, '').replace(/\?.*$/, '');
+  const file = normalize(id.replace(/^\0+/, '').replace(/\?.*$/, ''));
   return existsSync(file) ? file : undefined;
 }
 
