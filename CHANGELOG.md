@@ -11,7 +11,8 @@ history (`git log --oneline`, the `release:` commits).
 
 ### Security
 
-- The web app is built with `react-router-dom` 7.18 (before: 6.30), which fixes GHSA-x8j4-g9rr-8j87.
+- The web app is built with `react-router-dom` 7.18.7 (before: 6.30), which has the fix for GHSA-x8j4-g9rr-8j87 (fixed
+  from 7.18.3).
 - Vulnerable build and test tools updated: `vite` 5 to 6.4, `tar` 7 to 8 and `websocket-driver` 0.7 to 0.8 (narrow
   `resolutions`), plus `node-forge` and `terser` patch updates in `yarn.lock`. None of them is part of the plugin's
   published `dist/`, which does not change. The web app bundle attached to a release is now built with `vite` 6.
@@ -37,7 +38,8 @@ history (`git log --oneline`, the `release:` commits).
 
 ### Changed
 
-- The `react-router-dom` peer range also accepts 7 (`^6.3.0 || ^7.0.0`). A host on 6 needs no change.
+- The `react-router-dom` peer range also accepts 7 (`^6.3.0 || ^7.0.0`). A host brings its own router: one on 6
+  keeps working, but GHSA-x8j4-g9rr-8j87 is fixed only from 7.18.3, so plan the move.
 
 - Comments that cited Tower's or the platform's source tree now describe the behaviour, and the Exceptions hint for a
   missing observed scope names the `clearance.observeScopes` setting without assuming the host. The two lines in
