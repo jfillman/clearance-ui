@@ -1,7 +1,7 @@
 import type { ReactElement } from 'react';
 import { act, fireEvent, render as rtlRender, type RenderOptions, screen, within } from '@testing-library/react';
 import { ClearanceTransportProvider, createFetchTransport } from '../../kit';
-import { ClearancesView, stillNeeds } from './ClearancesView';
+import { ClearanceDetail, ClearancesView, stillNeeds } from './ClearancesView';
 
 const NOW = Date.parse('2026-10-31T20:00:00Z');
 const change = (over: Record<string, unknown> = {}) => ({
@@ -53,6 +53,16 @@ it('says what a holding change still needs', () => {
   expect(stillNeeds({ requirement: change().requirement, approvals: [] } as any)).toContain('1 from');
   expect(stillNeeds({ requirement: change().requirement, approvals: [] } as any)).toContain(' and 1 from');
   expect(stillNeeds(change() as any)).not.toContain(' and ');
+});
+
+it('does not count an approval that was set aside, and says why', async () => {
+  const why = 'user:erin is a source author of this change since they approved';
+  const aside = change({ approvals: [{ ...change().approvals[0], set_aside: why }] } as any);
+  expect(stillNeeds(aside as any)).toBe(stillNeeds({ requirement: change().requirement, approvals: [] } as any));
+  await act(async () => {
+    render(<ClearanceDetail change={aside as any} />);
+  });
+  expect(document.body.textContent).toContain(`does not count: ${why}`);
 });
 
 it('lists changes, opens one, clears it and shows a refusal in Clearance\'s words', async () => {

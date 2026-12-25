@@ -227,6 +227,8 @@ export interface ChangeApproval {
   via: string | null;
   role: 'owner' | 'outside';
   at: string;
+  /** Why the approval no longer counts; absent when it counts. The core keeps it in the history. */
+  set_aside?: string;
 }
 
 export interface ChangeObject {

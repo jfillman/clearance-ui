@@ -7,6 +7,11 @@ history (`git log --oneline`, the `release:` commits).
 
 ## [Unreleased]
 
+### Fixed
+
+- The Clearances page no longer counts an approval that the core set aside, so Needs names who is still missing. The
+  detail marks such an approval as not counting, with the reason (#41).
+
 ## [0.4.0] - 2026-12-25
 
 ### Security
