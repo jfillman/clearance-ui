@@ -7,13 +7,19 @@ history (`git log --oneline`, the `release:` commits).
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-12-25
+
 ### Security
 
+- The web app is built with `react-router-dom` 7.18 (before: 6.30), which fixes GHSA-x8j4-g9rr-8j87.
 - Vulnerable build and test tools updated: `vite` 5 to 6.4, `tar` 7 to 8 and `websocket-driver` 0.7 to 0.8 (narrow
   `resolutions`), plus `node-forge` and `terser` patch updates in `yarn.lock`. None of them is part of the plugin's
   published `dist/`, which does not change. The web app bundle attached to a release is now built with `vite` 6.
 
 ### Added
+
+- The web app bundle carries `THIRD-PARTY-LICENSES.txt`, the licence texts of the npm packages whose code is in it. The
+  build fails when a package has no licence file, or when the bundle holds a file whose origin is not known.
 
 - The web app's step-up sign-in says why before it leaves the page. On a 401 with `X-Clearance-Reauth` the shell shows
   a notice ("Sign in again to confirm this action; you will come back here and need to repeat it") with a Continue
@@ -30,6 +36,8 @@ history (`git log --oneline`, the `release:` commits).
   `system` case.
 
 ### Changed
+
+- The `react-router-dom` peer range also accepts 7 (`^6.3.0 || ^7.0.0`). A host on 6 needs no change.
 
 - Comments that cited Tower's or the platform's source tree now describe the behaviour, and the Exceptions hint for a
   missing observed scope names the `clearance.observeScopes` setting without assuming the host. The two lines in
