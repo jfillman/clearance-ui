@@ -20,7 +20,7 @@ beforeAll(() => {
 const answers = ({ path, query }: { path: string; query?: Record<string, unknown> }) => {
   if (path === '/v1/clearances/counts' && query?.by === 'app') return { items: [{ key: 'gate-api', count: 4 }, { key: 'flight-api', count: 2 }], total: 6 };
   if (path === '/v1/clearances/counts') return { items: [], total: 0 };
-  if (path === '/v1/coverage' || path === '/v1/scopes') return { scopes: [] };
+  if (path === '/v1/coverage' || path === '/scopes') return { scopes: [] };
   return undefined;
 };
 

@@ -1,4 +1,5 @@
 import { createFetchTransport, TransportError, type ClearanceTransport, type FetchLike } from '../../src/kit';
+import { withHostAnswers } from './hostAnswers';
 import { currentReturn, loginUrl, SessionError, type Navigator, type WebSession } from './session';
 
 // The shell's ClearanceTransport: same-origin fetch to `clearance web` (clearance docs/web.md). Reads go to
@@ -96,7 +97,7 @@ export function createShellTransport(deps: ShellDeps = {}): ShellTransport {
   };
 
   return {
-    transport: createFetchTransport({ fetch: shellFetch, url: (path, kind) => `/api/${kind}${path}` }),
+    transport: withHostAnswers(createFetchTransport({ fetch: shellFetch, url: (path, kind) => `/api/${kind}${path}` })),
     session,
     refresh: () => {
       cached = undefined;

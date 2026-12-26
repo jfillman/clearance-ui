@@ -121,7 +121,7 @@ function ClearanceDetail({ change, onChanged }) {
               shortPrincipal(a.person),
               " (",
               a.role,
-              a.via ? ", via Tower" : "",
+              a.via ? `, via ${a.via}` : "",
               ", ",
               /* @__PURE__ */ jsx(Time, { iso: a.at }),
               ")",
