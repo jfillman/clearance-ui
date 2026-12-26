@@ -35,5 +35,21 @@ yarn app:build && yarn app:bundle
 2. Fork the repository and branch from `main`.
 3. Open a pull request saying what changed and why, and how you tested it.
 
+## Using AI tools
+
+Help from AI tools is welcome here; the maintainers use them too. The same rules hold for every contributor:
+
+- **Say so.** Name the tool in the pull request description or in a commit trailer such as `Co-Authored-By`.
+- **Understand it.** The person who opens the pull request understands the change, can explain it, and is responsible
+  for it, the answers to the review included.
+- **Sign off yourself.** Where a commit has a `Signed-off-by` line, it is a person's statement and carries your name, not a
+  tool's.
+- **Run the checks** your change touches, and say in the pull request which ones ran, which you skipped and which fail.
+- **Keep it targeted.** One pull request solves one real problem. Bulk or untargeted pull requests are closed.
+- **Report a suspected vulnerability privately,** as [SECURITY.md](SECURITY.md) says, never in a public issue. Confirm
+  a tool's finding yourself first.
+
+## Releases, security and conduct
+
 Releases follow [RELEASING.md](RELEASING.md). Security problems go to private reporting, never a public issue: see
 [SECURITY.md](SECURITY.md). Everyone taking part follows the [code of conduct](CODE_OF_CONDUCT.md).
