@@ -12,7 +12,12 @@ const change = (over: Record<string, unknown> = {}) => ({
   checks: { ci: 'pass', provenance: 'not-agent', render: 'ok' }, policy_version: 'baseline-2026-10-31', repo_policy_digest: null, tier: 3,
   reasons: [{ subject: 'Secret app-gate-api-prod/db', rule: 'kind:Secret', tier: 3 }],
   requirement: { owner: 1, outside: 1, ownerGroup: 'group:default/team-gate', outsideGroups: ['group:default/admins'] },
-  state: 'holding', approvals: [{ person: 'user:erin', via: 'hangar-prod/app-backstage-prod/backstage', role: 'owner', at: '2026-10-31T19:00:00Z' }],
+  state: 'holding',
+  approvals: [
+    { person: 'user:erin', via: 'hangar-prod/app-backstage-prod/backstage', role: 'owner', at: '2026-10-31T19:00:00Z' },
+    { person: 'user:fay', via: 'chat/slack', role: 'outside', at: '2026-10-31T19:01:00Z' },
+    { person: 'user:gil', via: null, role: 'outside', at: '2026-10-31T19:02:00Z' },
+  ],
   cleared_by: null, deny_reason: null, denied_by: null, superseded_by: null, created_at: '2026-10-31T18:00:00Z', updated_at: '2026-10-31T19:00:00Z',
   expires_at: '2026-11-07T18:00:00Z', decided_at: null, registered_by: 'app-gate-api-cicd/pipeline-runner', ...over,
 });
@@ -94,7 +99,11 @@ it('lists changes, opens one, clears it and shows a refusal in Clearance\'s word
   const detail = screen.getByRole('region', { name: 'Change detail' });
   expect(within(detail).getByTestId('change-id').textContent).toBe('ch-1');
   expect(detail.textContent).toContain('kind:Secret (Secret app-gate-api-prod/db)');
-  expect(detail.textContent).toContain('erin (owner, via Tower');
+  // Each approval names the delegate that passed it on; one the person gave directly names none (#44).
+  expect(detail.textContent).toContain('erin (owner, via hangar-prod/app-backstage-prod/backstage, ');
+  expect(detail.textContent).toContain('fay (outside, via chat/slack, ');
+  expect(detail.textContent).toMatch(/gil \(outside, (?!via)/);
+  expect(detail.textContent).not.toContain('Tower');
   await act(async () => {
     fireEvent.click(within(detail).getByRole('button', { name: 'Clear as you' }));
   });

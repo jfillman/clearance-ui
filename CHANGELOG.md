@@ -14,6 +14,8 @@ history (`git log --oneline`, the `release:` commits).
 - In the standalone web app, a Clearance admin now sees the controls to resolve exceptions, on the Coverage page. They were
   missing, so an admin could only read. Everybody else sees the page as read only, as before. The Clearance core still decides who
   may resolve one, and can ask for a new sign-in.
+- A change's detail names the delegate that passed an approval on, for example "via chat/slack". It said "via Tower" for every
+  delegate (#44).
 - Known limit: the exceptions view makes one request for each observed scope each minute, so a deployment with very many scopes
   makes many (#50). It holds for every host, and now for the standalone web app too.
 
