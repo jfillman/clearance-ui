@@ -65,6 +65,19 @@ it('does not count an approval that was set aside, and says why', async () => {
   expect(document.body.textContent).toContain(`does not count: ${why}`);
 });
 
+it.each([
+  ['not-comparable', 'not established whether they cleared their own change: the names could not be compared'],
+  ['no-person', 'not established whether they cleared their own change: no person is named behind the change'],
+  ['compared', ''],
+  [undefined, ''],
+])('says when an approval could not be compared with the authors: %s', async (check, words) => {
+  await act(async () => {
+    render(<ClearanceDetail change={change({ approvals: [{ ...change().approvals[0], own_change_check: check }] } as any) as any} />);
+  });
+  if (words) expect(document.body.textContent).toContain(words);
+  else expect(document.body.textContent).not.toMatch(/not established|compared/);
+});
+
 it('lists changes, opens one, clears it and shows a refusal in Clearance\'s words', async () => {
   await act(async () => {
     render(<ClearancesView now={NOW} />);

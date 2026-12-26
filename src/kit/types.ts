@@ -229,6 +229,9 @@ export interface ChangeApproval {
   at: string;
   /** Why the approval no longer counts; absent when it counts. The core keeps it in the history. */
   set_aside?: string;
+  /** Whether the core could compare the approver's name with the names behind the change. `compared` does not say that two
+   * people were involved. Absent on an approval recorded before Clearance 0.79.0. */
+  own_change_check?: 'compared' | 'not-comparable' | 'no-person';
 }
 
 export interface ChangeObject {
