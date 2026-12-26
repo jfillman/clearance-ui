@@ -7,6 +7,8 @@ history (`git log --oneline`, the `release:` commits).
 
 ## [Unreleased]
 
+## [0.6.0] - 2026-12-26
+
 ### Added
 
 - A change's detail says at an approval when Clearance could not compare the approver's name with the names behind the
