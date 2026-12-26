@@ -10,3 +10,4 @@
 
 - [ ] `yarn lint`, `yarn tsc` and `yarn test` pass.
 - [ ] `dist/` rebuilt and committed if `src/` changed (`yarn check-dist`).
+- [ ] If an AI tool helped, the description says so ([Using AI tools](https://github.com/jfillman/clearance-ui/blob/main/CONTRIBUTING.md#using-ai-tools)).
