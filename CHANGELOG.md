@@ -7,6 +7,16 @@ history (`git log --oneline`, the `release:` commits).
 
 ## [Unreleased]
 
+### Fixed
+
+- The standalone web app shows the coverage of the observed scopes, and the number of open exceptions beside Coverage. Both
+  said "not found" or "?" before (#42). The scopes are those of the last 30 days.
+- In the standalone web app, a Clearance admin now sees the controls to resolve exceptions, on the Coverage page. They were
+  missing, so an admin could only read. Everybody else sees the page as read only, as before. The Clearance core still decides who
+  may resolve one, and can ask for a new sign-in.
+- Known limit: the exceptions view makes one request for each observed scope each minute, so a deployment with very many scopes
+  makes many (#50). It holds for every host, and now for the standalone web app too.
+
 ## [0.6.0] - 2026-12-26
 
 ### Added
