@@ -7,6 +7,8 @@ history (`git log --oneline`, the `release:` commits).
 
 ## [Unreleased]
 
+## [0.6.1] - 2026-12-26
+
 ### Fixed
 
 - The standalone web app shows the coverage of the observed scopes, and the number of open exceptions beside Coverage. Both
