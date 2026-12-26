@@ -7,6 +7,12 @@ history (`git log --oneline`, the `release:` commits).
 
 ## [Unreleased]
 
+### Added
+
+- A change's detail says at an approval when Clearance could not compare the approver's name with the names behind the
+  change (`own_change_check`, in Clearance 0.79.0 and later), in the words of `clearance changes show`. It says nothing for a
+  compared approval or for one from an older release. `ChangeApproval` has the optional field.
+
 ## [0.5.0] - 2026-12-26
 
 ### Removed

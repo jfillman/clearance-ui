@@ -39,6 +39,12 @@ function stillNeeds(c) {
   if (r.outside - have("outside") > 0) parts.push(`${r.outside - have("outside")} from ${r.outsideGroups.map(shortPrincipal).join(" or ")}`);
   return parts.join(" and ");
 }
+const NOT_ESTABLISHED = "not established whether they cleared their own change";
+function ownChangeNotCompared(a) {
+  if (a.own_change_check === "not-comparable") return `${NOT_ESTABLISHED}: the names could not be compared`;
+  if (a.own_change_check === "no-person") return `${NOT_ESTABLISHED}: no person is named behind the change`;
+  return "";
+}
 const useStyles = makeStyles(() => ({
   scroll: { overflowX: "auto" },
   pad: { padding: "12px 18px", display: "flex", flexDirection: "column", gap: 12 },
@@ -119,7 +125,8 @@ function ClearanceDetail({ change, onChanged }) {
               ", ",
               /* @__PURE__ */ jsx(Time, { iso: a.at }),
               ")",
-              a.set_aside ? ` does not count: ${a.set_aside}` : ""
+              a.set_aside ? ` does not count: ${a.set_aside}` : "",
+              ownChangeNotCompared(a) && `, ${ownChangeNotCompared(a)}`
             ] }, `${a.person}-${i}`)) : "none" }),
             change.deny_reason && /* @__PURE__ */ jsxs(Fact, { label: "Denied", children: [
               shortPrincipal(change.denied_by),
@@ -292,5 +299,5 @@ function ClearancesView({ app, initial, now: nowProp }) {
   ] });
 }
 
-export { ClearanceDetail, ClearanceDrawer, ClearancesView, stateTone, stillNeeds };
+export { ClearanceDetail, ClearanceDrawer, ClearancesView, ownChangeNotCompared, stateTone, stillNeeds };
 //# sourceMappingURL=ClearancesView.esm.js.map

@@ -40,6 +40,7 @@ import {
   usePoll,
   useTableKit,
   type Change,
+  type ChangeApproval,
   type ChangeState,
   type Page,
   type StatusTone,
@@ -76,6 +77,16 @@ export function stillNeeds(c: Pick<Change, 'requirement' | 'approvals'>): string
   if (r.owner - have('owner') > 0) parts.push(`${r.owner - have('owner')} from ${shortPrincipal(r.ownerGroup)}`);
   if (r.outside - have('outside') > 0) parts.push(`${r.outside - have('outside')} from ${r.outsideGroups.map(shortPrincipal).join(' or ')}`);
   return parts.join(' and ');
+}
+
+const NOT_ESTABLISHED = 'not established whether they cleared their own change';
+
+/** What to say of an approval whose name the core could not compare, in the core's words (`clearance changes show`, the
+ * packet); '' when it was compared, or when the approval is older than the field. */
+export function ownChangeNotCompared(a: Pick<ChangeApproval, 'own_change_check'>): string {
+  if (a.own_change_check === 'not-comparable') return `${NOT_ESTABLISHED}: the names could not be compared`;
+  if (a.own_change_check === 'no-person') return `${NOT_ESTABLISHED}: no person is named behind the change`;
+  return '';
 }
 
 // Layout only: every look is the kit's.
@@ -140,7 +151,7 @@ export function ClearanceDetail({ change, onChanged }: { change: Change; onChang
           <Fact label="Why this tier">{tierDefs(policy)[change.tier]?.name ?? ''}: {tierWhy(change) || 'nothing above tier 0'}</Fact>
           <Fact label="Proposed by">{shortPrincipal(change.proposer)} ({change.proposer_kind}{change.agent ? `: ${change.agent}` : ''})</Fact>
           <Fact label="Needs">{needsText(change)}</Fact>
-          <Fact label="Approvals">{change.approvals.length ? change.approvals.map((a, i) => <span key={`${a.person}-${i}`}>{i > 0 ? '; ' : ''}{shortPrincipal(a.person)} ({a.role}{a.via ? ', via Tower' : ''}, <Time iso={a.at} />){a.set_aside ? ` does not count: ${a.set_aside}` : ''}</span>) : 'none'}</Fact>
+          <Fact label="Approvals">{change.approvals.length ? change.approvals.map((a, i) => <span key={`${a.person}-${i}`}>{i > 0 ? '; ' : ''}{shortPrincipal(a.person)} ({a.role}{a.via ? ', via Tower' : ''}, <Time iso={a.at} />){a.set_aside ? ` does not count: ${a.set_aside}` : ''}{ownChangeNotCompared(a) && `, ${ownChangeNotCompared(a)}`}</span>) : 'none'}</Fact>
           {change.deny_reason && <Fact label="Denied">{shortPrincipal(change.denied_by)}: {change.deny_reason}</Fact>}
           <Fact label="Checks">{Object.entries(change.checks).map(([k, v]) => `${k} ${v}`).join(' · ')}</Fact>
           <Fact label="Binds to">head {change.head.slice(0, 12)} · tree {change.tree_digest.slice(0, 12)} · {change.objects.length} object(s) · policy {change.policy_version}{change.repo_policy_digest ? ' + clearance.yaml' : ''}</Fact>
