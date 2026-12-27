@@ -658,7 +658,7 @@ function ExceptionsView({ now: nowProp, initialScope, initialOpen, initialWindow
       /* @__PURE__ */ jsx(SearchField, { label: "Search exceptions", placeholder: "actor, resource, class, detail, note", value: search, onChange: setSearch }),
       search && /* @__PURE__ */ jsx(TextLink, { onClick: () => setSearch(""), children: "Clear" })
     ] }),
-    scopes.data && scopes.data.scopes.length === 0 && !scopes.failure && /* @__PURE__ */ jsxs(Hint, { children: [
+    scopes.data && scopes.data.scopes.length === 0 && scopes.data.truncated !== true && !scopes.failure && /* @__PURE__ */ jsxs(Hint, { children: [
       "No observed scope is known. Clearance does not list its scopes yet; set the ",
       /* @__PURE__ */ jsx("code", { children: "clearance.observeScopes" }),
       " setting until it does."

@@ -148,11 +148,11 @@ function CoverageStrip({ only }) {
   const scopes = useScopes();
   const list = only ?? scopes.data?.scopes ?? [];
   if (scopes.failure && !only) return /* @__PURE__ */ jsx("div", { className: c.strip, children: /* @__PURE__ */ jsx(Callout, { tone: "neutral", role: "region", "aria-label": "Coverage", children: readDeniedText(scopes.failure) }) });
-  if (list.length === 0) {
+  const cut = only ? void 0 : scopesCutText(scopes.data);
+  if (list.length === 0 && !cut) {
     if (scopes.loading || !scopes.data) return null;
     return /* @__PURE__ */ jsx("div", { className: c.strip, children: /* @__PURE__ */ jsx(Callout, { tone: "neutral", role: "region", "aria-label": "Coverage", children: "No observed scope is known, so there is no coverage to show. Clearance does not list its scopes yet (set clearance.observeScopes in the meantime)." }) });
   }
-  const cut = only ? void 0 : scopesCutText(scopes.data);
   return /* @__PURE__ */ jsxs("div", { className: c.strip, children: [
     cut && /* @__PURE__ */ jsx(Callout, { tone: "warn", role: "note", children: cut }),
     list.map((s) => /* @__PURE__ */ jsx(ScopeBanner, { scope: s }, s))

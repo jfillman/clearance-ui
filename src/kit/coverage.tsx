@@ -184,7 +184,8 @@ export function CoverageStrip({ only }: { only?: string[] }) {
   const scopes = useScopes();
   const list = only ?? scopes.data?.scopes ?? [];
   if (scopes.failure && !only) return <div className={c.strip}><Callout tone="neutral" role="region" aria-label="Coverage">{readDeniedText(scopes.failure)}</Callout></div>;
-  if (list.length === 0) {
+  const cut = only ? undefined : scopesCutText(scopes.data);
+  if (list.length === 0 && !cut) {
     if (scopes.loading || !scopes.data) return null;
     return (
       <div className={c.strip}>
@@ -194,7 +195,6 @@ export function CoverageStrip({ only }: { only?: string[] }) {
       </div>
     );
   }
-  const cut = only ? undefined : scopesCutText(scopes.data);
   return (
     <div className={c.strip}>
       {cut && <Callout tone="warn" role="note">{cut}</Callout>}

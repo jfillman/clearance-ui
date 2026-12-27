@@ -792,7 +792,7 @@ export function ExceptionsView({ now: nowProp, initialScope, initialOpen, initia
         {search && <TextLink onClick={() => setSearch('')}>Clear</TextLink>}
       </FilterBar>
 
-      {scopes.data && scopes.data.scopes.length === 0 && !scopes.failure && (
+      {scopes.data && scopes.data.scopes.length === 0 && scopes.data.truncated !== true && !scopes.failure && (
         <Hint>No observed scope is known. Clearance does not list its scopes yet; set the <code>clearance.observeScopes</code> setting until it does.</Hint>
       )}
       {readError !== undefined && <TabError error={new Error(readDeniedText(readError))} what="exceptions" />}

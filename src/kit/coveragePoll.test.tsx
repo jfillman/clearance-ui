@@ -454,6 +454,14 @@ describe('coverage banners', () => {
     expect(screen.queryByText(/^Clearance observes more scopes/)).toBeNull();
   });
 
+  it.each([undefined, true])('a strip with an empty list says that no scope is known only when the list is whole (truncated %s)', async truncated => {
+    render(<CoverageStrip />, { wrapper: wrap(createFakeTransport(async () => ({ scopes: [], truncated }))) });
+    await flush(0);
+    await flush(0);
+    expect(screen.queryAllByText(/^No observed scope is known/)).toHaveLength(truncated ? 0 : 1);
+    expect(screen.queryAllByText(/^Clearance observes more scopes than the 0 listed here/)).toHaveLength(truncated ? 1 : 0);
+  });
+
   it('a strip of three scopes asks for them one after another, and a busy first answer shows as computing, not unavailable', async () => {
     const started: string[] = [];
     const t = createFakeTransport(async ({ path, query }) => {
