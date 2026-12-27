@@ -9,6 +9,9 @@ history (`git log --oneline`, the `release:` commits).
 
 ### Changed
 
+- The gate's exceptions are read up to the newest 1000 records of the period, not only the newest 100. When there are more,
+  or when not all could be read, the page says so and the navigation count shows "?". Before, neither said that
+  the list was cut, and a list that could not be read looked empty.
 - The exceptions list asks for the resolutions of the active scope and of the scopes of its gate exceptions, and the
   navigation count for those of its gate exceptions, not of every observed scope; at most 6 requests at once (#50).
 - When the resolutions of a scope cannot be read, a gate exception with none found there says "resolution unknown", the bulk
@@ -29,9 +32,10 @@ history (`git log --oneline`, the `release:` commits).
   hour and can be up to one hour longer than its name.
 - Named limits no longer says "no health record inside its interval" for a feed that is healthy now. It says that the feed is
   healthy now, and that it was not seen (or was degraded) for part of the window (#52).
-- A page asks once for each scope's coverage statement, for the exceptions and for each scope's resolutions. The navigation
-  count, the page and the list each took their own start of the window, some milliseconds apart, so they asked three times
-  (#50). A window now starts on a whole hour, so it can be up to one hour longer than its name says.
+- A page asks once for the list of scopes, for each scope's coverage statement, for the exceptions and for each scope's
+  resolutions. The navigation count, the page and the list each took their own start of the window, some milliseconds
+  apart, so they asked three times (#50). A window now starts on a whole hour, so it can be up to one hour longer than its
+  name says.
 
 ## [0.6.1] - 2026-12-26
 

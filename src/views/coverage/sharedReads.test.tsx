@@ -49,4 +49,5 @@ it('asks once for a scope\'s coverage statement, for the exceptions and for a sc
   expect(calls.filter(c => c.startsWith('/v1/coverage?'))).toHaveLength(1);
   expect(calls.filter(c => c.startsWith('/v1/exceptions?'))).toHaveLength(1);
   expect(calls.filter(c => c.includes('kind=resolution'))).toHaveLength(1);
+  expect(calls.filter(c => c === '/scopes')).toHaveLength(1);
 });

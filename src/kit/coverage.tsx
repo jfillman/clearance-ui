@@ -4,6 +4,7 @@ import type { Theme } from '@material-ui/core/styles';
 import { relativeTime, whenTitle } from './format';
 import { Callout, Count, StatusChip, Tooltip, type CalloutTone, type StatusTone } from './kit';
 import { useMountedNow } from './now';
+import { InFlight } from './inFlight';
 import { useClearanceRead, type ClearanceRead } from './read';
 import { fontMono, fontScale, tokensForTheme } from './tokens';
 import type { CoverageHealth, CoverageStatement, ScopeList } from './types';
@@ -154,10 +155,12 @@ export function CoverageBanner({ scope, statement, error, now, busy, retryAt, st
   );
 }
 
-/** Reads the scope list (the backend's GET /scopes) once. */
+const scopesInFlight = new InFlight<ScopeList>();
+
+/** Reads the scope list (the backend's GET /scopes) once; components that mount together share the read. */
 export function useScopes() {
   const api = useClearanceRead();
-  return usePoll<ScopeList>('scopes', () => api.get<ScopeList>('/scopes'), 0);
+  return usePoll<ScopeList>('scopes', () => scopesInFlight.read(api, 'scopes', () => api.get<ScopeList>('/scopes')), 0);
 }
 
 /**
