@@ -19,7 +19,7 @@ import '../../kit/kitStyles.esm.js';
 import { ExpandRow } from '../../kit/ExpandRow.esm.js';
 import { Time } from '../../kit/Time.esm.js';
 import { historyOf, diffSummary, REDACTED } from './diff.esm.js';
-import { windowFrom, readGateExceptions } from './reads.esm.js';
+import { windowFrom, RESOLUTION_PAGE_LIMIT, RESOLUTION_PAGES_PER_SCOPE, readGateExceptions, readResolutions, exceptionScope } from './reads.esm.js';
 
 const DAY = 864e5;
 const WINDOWS = [
@@ -41,6 +41,19 @@ const COVERAGE_TONE = {
   unassessed: "neutral"
 };
 const RESOLUTION_TONE = { reverted: "ok", ratified: "ok", "still-live": "warn", "declared-break-glass": "warn" };
+const gapOf = (reads, scope) => {
+  const r = reads[scope];
+  if (!r) return "reading";
+  if (r.failed) return "unread";
+  return r.cut ? "cut" : void 0;
+};
+const resolutionUnknown = (r) => r.gate && !r.resolution && !!r.gap;
+const unknownWords = (gap) => gap === "reading" ? "reading resolutions" : "resolution unknown";
+const GAP_WHY = {
+  reading: "The resolutions of this scope are being read.",
+  unread: "The resolutions of this scope could not all be read.",
+  cut: "The list of resolutions of this scope was cut."
+};
 const useStyles = makeStyles(() => ({
   scroll: { overflowX: "auto" },
   inlineDetail: { padding: "12px 18px", display: "flex", flexDirection: "column", gap: 12 },
@@ -90,16 +103,18 @@ const notResolvableWhy = (kind) => {
   return "A refused attempt landed nothing: there is nothing to resolve.";
 };
 const plainResolution = (row) => {
+  if (resolutionUnknown(row)) return unknownWords(row.gap);
   if (!row.resolution) return "none recorded";
   return `${row.resolution}${row.cause ? ` (${row.cause})` : ""}`;
 };
-function gateRows(records, resolutions) {
+function gateRows(records, resolutions, reads) {
   return records.filter((r) => r.tool === "deploy.exception" || r.exception).map((r) => {
     const x = r.exception ?? {};
     const detail = detailText(x.detail);
     const kind = x.kind ?? "exception";
     const history = historyOf(resolutions, r.seq);
     const newest = history[0]?.resolution;
+    const scope = exceptionScope(r);
     return {
       seq: r.seq,
       ts: r.ts,
@@ -116,9 +131,15 @@ function gateRows(records, resolutions) {
       history,
       resolvable: RESOLVABLE_GATE.has(kind),
       whyNot: notResolvableWhy(kind),
-      gate: true
+      gate: true,
+      resolutionScope: scope,
+      gap: scope ? gapOf(reads, scope) : void 0
     };
   });
+}
+function gateScopes(records, resolvable = false) {
+  const rows = gateRows(records, [], {}).filter((r) => !resolvable || r.resolvable);
+  return [...new Set(rows.flatMap((r) => r.resolutionScope ?? []))].sort();
 }
 function ResolveForm({ row, onDone }) {
   const c = useStyles();
@@ -362,6 +383,13 @@ function BulkResolve({ picked, matching, onSelectAllMatching, onClear, onSettled
           gateCount === 1 ? "exception" : "exceptions"
         ] }) : null,
         ". Each is written as its own record under your name, sharing one batch id; none can be edited or removed, and a later resolution supersedes it.",
+        review.send.some(resolutionUnknown) && /* @__PURE__ */ jsxs("p", { children: [
+          "Resolution unknown for ",
+          review.send.filter(resolutionUnknown).map((r) => `seq ${r.seq}`).join(", "),
+          ": ",
+          review.send.filter(resolutionUnknown).length === 1 ? "it" : "they",
+          " may already be resolved. A new record supersedes the earlier one."
+        ] }),
         review.skip.length > 0 && /* @__PURE__ */ jsxs(Fragment, { children: [
           /* @__PURE__ */ jsxs("p", { children: [
             review.skip.length,
@@ -416,6 +444,14 @@ function RowDetail({ row, admin, onChanged, now, renderResolve }) {
         h.resolution?.note ? /* @__PURE__ */ jsx(Hint, { children: h.resolution.note }) : null
       ] }, h.seq)) }) })
     ] }),
+    resolutionUnknown(row) && /* @__PURE__ */ jsxs(Hint, { children: [
+      GAP_WHY[row.gap],
+      " It is not known whether this exception was resolved."
+    ] }),
+    !resolutionUnknown(row) && (row.gap === "unread" || row.gap === "cut") && /* @__PURE__ */ jsxs(Hint, { children: [
+      GAP_WHY[row.gap],
+      " This history may not be complete."
+    ] }),
     !row.resolvable && /* @__PURE__ */ jsx(Hint, { children: row.whyNot }),
     row.resolvable && admin && (renderResolve ? renderResolve(row, onChanged) : /* @__PURE__ */ jsx(ResolveForm, { row, onDone: onChanged }, row.seq)),
     row.resolvable && !admin && /* @__PURE__ */ jsx(Hint, { children: "Only Clearance admins can resolve an exception. You can read everything here." })
@@ -430,7 +466,10 @@ const SORTS = [
 const SEVERITY = { "out-of-band-detected": 0, "out-of-band": 0, "digest-mismatch": 1, "untraced-apply": 2, drift: 3, "observed-not-attributed": 4, "break-glass": 5, "attempted-refused": 6, unassessed: 7 };
 const severityOf = (k) => SEVERITY[k] ?? 8;
 const RESOLUTION_ORDER = { "still-live": 1, "declared-break-glass": 2, ratified: 3, reverted: 4 };
-const resolutionOf = (r) => r.resolution ? RESOLUTION_ORDER[r.resolution] ?? 5 : 0;
+const resolutionOf = (r) => {
+  if (r.resolution) return RESOLUTION_ORDER[r.resolution] ?? 5;
+  return resolutionUnknown(r) ? 0.5 : 0;
+};
 function sortRows(rows, sort) {
   const time = (r) => Date.parse(r.ts) || 0;
   const newest = (x, y) => time(y) - time(x) || y.seq - x.seq;
@@ -474,7 +513,7 @@ function RowTable({ title, rows, selected, onSelect, now, admin, onChanged, page
           /* @__PURE__ */ jsx("td", { className: `${tk.td} ${tk.meta}`, children: r.resource || r.source }),
           /* @__PURE__ */ jsx("td", { className: `${tk.td} ${tk.meta}`, children: shortPrincipal(r.actor) || "\u2014" }),
           /* @__PURE__ */ jsx("td", { className: `${tk.td} ${tk.meta}`, children: r.diff || "\u2014" }),
-          /* @__PURE__ */ jsx("td", { className: tk.td, children: r.resolution ? /* @__PURE__ */ jsx(StatusChip, { tone: RESOLUTION_TONE[r.resolution] ?? "warn", children: STATE_WORDS[r.resolution] ?? r.resolution }) : /* @__PURE__ */ jsx(StatusChip, { tone: "neutral", children: "none recorded" }) })
+          /* @__PURE__ */ jsx("td", { className: tk.td, children: r.resolution ? /* @__PURE__ */ jsx(StatusChip, { tone: RESOLUTION_TONE[r.resolution] ?? "warn", children: STATE_WORDS[r.resolution] ?? r.resolution }) : /* @__PURE__ */ jsx(StatusChip, { tone: resolutionUnknown(r) && r.gap !== "reading" ? "warn" : "neutral", children: resolutionUnknown(r) ? unknownWords(r.gap) : "none recorded" }) })
         ] }, key);
       }) })
     ] }) }),
@@ -516,19 +555,13 @@ function ExceptionsView({ now: nowProp, initialScope, initialOpen, initialWindow
   const active = scope ?? scopes.data?.scopes[0];
   const cov = useCoverage(api, active, from);
   const obs = usePoll(`obs:${active}:${from}`, async () => active ? api.get("/v1/observations", { scope: active, kind: "observation", since: from, limit: 200 }) : void 0, 6e4);
-  const allScopes = useMemo(() => [.../* @__PURE__ */ new Set([...scopes.data?.scopes ?? [], ...active ? [active] : []])], [scopes.data, active]);
-  const res = usePoll(
-    `res:${allScopes.join(",")}`,
-    async () => {
-      if (allScopes.length === 0) return void 0;
-      const pages = await Promise.all(allScopes.map((sc) => api.get("/v1/observations", { scope: sc, kind: "resolution", limit: 200 })));
-      return { items: pages.flatMap((p) => p.items), next: null };
-    },
-    6e4
-  );
   const [picked, setPicked] = useState(/* @__PURE__ */ new Set());
   const [justRecorded, setJustRecorded] = useState([]);
   const gate = usePoll(`gate:${from}`, () => readGateExceptions(api, from), 6e4);
+  const listed = (scopes.data !== void 0 || scopes.failure !== void 0) && (gate.data !== void 0 || gate.failure !== void 0);
+  const resScopes = listed ? [.../* @__PURE__ */ new Set([...gateScopes(gate.data?.items ?? []), ...active ? [active] : []])].sort() : [];
+  const res = usePoll(`res:${resScopes.join("\n")}`, () => readResolutions(api, resScopes), 6e4);
+  const reads = useMemo(() => res.data ?? {}, [res.data]);
   const [notice, setNotice] = useState();
   const [fading, setFading] = useState(false);
   useEffect(() => {
@@ -564,12 +597,14 @@ function ExceptionsView({ now: nowProp, initialScope, initialOpen, initialWindow
     refresh();
   };
   const resolutions = useMemo(() => {
-    const stored = res.data?.items ?? [];
+    const stored = Object.values(reads).flatMap((r) => r.items);
     const seen = new Set(stored.map((r) => r.seq));
     return [...stored, ...justRecorded.filter((r) => !seen.has(r.seq))];
-  }, [res.data, justRecorded]);
-  const rows = useMemo(() => observationRows(active ?? "", cov.data, obs.data?.items ?? [], resolutions), [active, cov.data, obs.data, resolutions]);
-  const gates = useMemo(() => gateRows(gate.data?.items ?? [], resolutions), [gate.data, resolutions]);
+  }, [reads, justRecorded]);
+  const rows = useMemo(() => observationRows(active ?? "", cov.data, obs.data?.items ?? [], resolutions).map((r) => ({ ...r, gap: gapOf(reads, r.scope) })), [active, cov.data, obs.data, resolutions, reads]);
+  const gates = useMemo(() => gateRows(gate.data?.items ?? [], resolutions, reads), [gate.data, resolutions, reads]);
+  const failedScopes = resScopes.filter((s) => reads[s]?.failed);
+  const cutScopes = resScopes.filter((s) => reads[s]?.cut);
   const classes = useMemo(() => [...new Set([...rows, ...gates].map((r) => r.klass))].sort(), [rows, gates]);
   const keep = (r) => (klass === "all" || r.klass === klass) && (!open || !r.resolution) && matchesSearch(r, query);
   const shownObs = useMemo(() => sortRows(rows.filter(keep), sort), [rows, sort, klass, open, query]);
@@ -633,6 +668,18 @@ function ExceptionsView({ now: nowProp, initialScope, initialOpen, initialWindow
         onChanged: recorded
       }
     ),
+    failedScopes.length > 0 && /* @__PURE__ */ jsxs(Callout, { tone: "warn", role: "alert", children: [
+      "Could not read all the resolutions of ",
+      failedScopes.join(", "),
+      '. Histories there may not be complete, and a gate exception with none found there says "resolution unknown": it may be resolved.'
+    ] }),
+    cutScopes.length > 0 && /* @__PURE__ */ jsxs(Callout, { tone: "warn", role: "alert", children: [
+      "The list of resolutions of ",
+      cutScopes.join(", "),
+      " was cut at the newest ",
+      RESOLUTION_PAGE_LIMIT * RESOLUTION_PAGES_PER_SCOPE,
+      '. Histories there may not be complete, and a gate exception with none found there says "resolution unknown": it may be resolved.'
+    ] }),
     /* @__PURE__ */ jsxs("div", { className: c.stack, children: [
       active && !denied && /* @__PURE__ */ jsxs(Fragment, { children: [
         /* @__PURE__ */ jsx(RowTable, { title: "Seen, not cleared", rows: shownObs, selected, onSelect: setSelected, now, admin, onChanged: recorded, pageSize, onPageSize: setPageSize, picked, onPick: pick, renderResolve }, `obs|${tableKey}`),
@@ -643,5 +690,5 @@ function ExceptionsView({ now: nowProp, initialScope, initialOpen, initialWindow
   ] });
 }
 
-export { ExceptionsView, gateRows, matchesSearch, observationRows, sortRows };
+export { ExceptionsView, gateRows, gateScopes, matchesSearch, observationRows, resolutionUnknown, sortRows };
 //# sourceMappingURL=ExceptionsView.esm.js.map

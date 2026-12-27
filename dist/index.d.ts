@@ -1617,7 +1617,13 @@ interface Row {
     resolvable: false | true;
     whyNot?: string;
     gate: boolean;
+    /** The scope a gate exception's resolutions are in; undefined when it names none. */
+    resolutionScope?: string;
+    /** Why the resolutions of this row's scope are not all here. */
+    gap?: Gap;
 }
+/** `reading`: not read yet. `unread`: the read failed. `cut`: the list went on past the bound. */
+type Gap = 'reading' | 'unread' | 'cut';
 type ResolveRenderer = (row: Row, onDone: (text: string, record?: ObservationRecord) => void) => ReactNode;
 declare function ExceptionsView({ now: nowProp, initialScope, initialOpen, initialWindow, renderResolve, onScope }: {
     now?: number;

@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { coveragePollerFor, useClearanceRead, usePoll, useScopes, type ClearanceRead, type CoverageSnapshot, type ObservationRecord, type Page, type Polled } from '../../kit';
-import { gateRows, observationRows } from '../exceptions/ExceptionsView';
-import { readGateExceptions, windowFrom } from '../exceptions/reads';
+import { gateRows, gateScopes, observationRows } from '../exceptions/ExceptionsView';
+import { readGateExceptions, readResolutions, windowFrom, type ResolutionReads } from '../exceptions/reads';
 import { windowStart, type MatrixRow } from './healthModel';
 
 // Coverage's reads. Every one is a GET through the host's transport; the coverage statements ride the shared poller (one
@@ -41,24 +41,18 @@ export function useOpenExceptionCount(now: number): { count?: number; loading: b
   const covs = useCoverageMany(api, list, from);
   const gate = usePoll<Page<ObservationRecord>>(`gate:${from}`, () => readGateExceptions(api, from), 60_000);
   const gateItems = gate.data?.items ?? [];
-  const wantRes = gateItems.length > 0 && list.length > 0;
-  const res = usePoll<Page<ObservationRecord>>(
-    `count-res:${list.join(',')}:${wantRes}`,
-    async () => {
-      if (!wantRes) return { items: [], next: null };
-      const pages = await Promise.all(list.map(sc => api.get<Page<ObservationRecord>>('/v1/observations', { scope: sc, kind: 'resolution', limit: 200 })));
-      return { items: pages.flatMap(p => p.items), next: null };
-    },
-    60_000,
-  );
+  const resScopes = gateScopes(gateItems, true);
+  const res = usePoll<ResolutionReads>(`count-res:${resScopes.join('\n')}`, () => readResolutions(api, resScopes), 60_000);
+  const reads = res.data ?? {};
+  const gates = gateRows(gateItems, Object.values(reads).flatMap(r => r.items), reads).filter(r => r.resolvable && !r.resolution);
   if (scopes.failure) return { loading: false, failed: true };
   if (scopes.data === undefined) return { loading: true };
   // Any read whose latest try failed makes the count unknown, even when older data is retained: that data may be stale.
-  if (covs.some(c => c.failure !== undefined) || gate.failure !== undefined || res.failure !== undefined) return { loading: false, failed: true };
-  if (covs.some(c => c.data === undefined) || gate.data === undefined || res.data === undefined) return { loading: true };
+  // So does an exception with no resolution found in a list that was cut: it is not known to be open.
+  if (covs.some(c => c.failure !== undefined) || gate.failure !== undefined || resScopes.some(s => reads[s]?.failed) || gates.some(r => r.gap === 'cut')) return { loading: false, failed: true };
+  if (covs.some(c => c.data === undefined) || gate.data === undefined || gates.some(r => r.gap === 'reading')) return { loading: true };
   const obs = covs.flatMap(c => observationRows(c.scope, c.data, [], [])).filter(r => r.resolvable && !r.resolution).length;
-  const gates = gateRows(gateItems, res.data.items).filter(r => r.resolvable && !r.resolution).length;
-  return { count: obs + gates, loading: false };
+  return { count: obs + gates.length, loading: false };
 }
 
 const PAGES_PER_SCOPE = 10;

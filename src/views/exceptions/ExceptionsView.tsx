@@ -60,7 +60,7 @@ import {
   type StatusTone,
 } from '../../kit';
 import { diffSummary, historyOf, REDACTED } from './diff';
-import { readGateExceptions, windowFrom } from './reads';
+import { exceptionScope, readGateExceptions, readResolutions, RESOLUTION_PAGE_LIMIT, RESOLUTION_PAGES_PER_SCOPE, windowFrom, type ResolutionReads } from './reads';
 
 // Exceptions (O-5; clearance docs/clearance-api.md "Observations and the coverage statement"): what Clearance SAW and did
 // not clear, by coverage state and class, with who did it, what changed and how each one ended, newest resolution first.
@@ -111,7 +111,32 @@ export interface Row {
   resolvable: false | true;
   whyNot?: string;
   gate: boolean;
+  /** The scope a gate exception's resolutions are in; undefined when it names none. */
+  resolutionScope?: string;
+  /** Why the resolutions of this row's scope are not all here. */
+  gap?: Gap;
 }
+
+/** `reading`: not read yet. `unread`: the read failed. `cut`: the list went on past the bound. */
+export type Gap = 'reading' | 'unread' | 'cut';
+
+const gapOf = (reads: ResolutionReads, scope: string): Gap | undefined => {
+  const r = reads[scope];
+  if (!r) return 'reading';
+  if (r.failed) return 'unread';
+  return r.cut ? 'cut' : undefined;
+};
+
+/** Whether a gate exception has no resolution here only because not all of them are here: it is not known to be open. */
+export const resolutionUnknown = (r: Row): boolean => r.gate && !r.resolution && !!r.gap;
+
+const unknownWords = (gap: Gap): string => (gap === 'reading' ? 'reading resolutions' : 'resolution unknown');
+
+const GAP_WHY: Record<Gap, string> = {
+  reading: 'The resolutions of this scope are being read.',
+  unread: 'The resolutions of this scope could not all be read.',
+  cut: 'The list of resolutions of this scope was cut.',
+};
 
 // Layout only: every look (panels, tables, filters, chips, buttons, notes) is the kit's.
 const useStyles = makeStyles<Theme>(() => ({
@@ -169,12 +194,13 @@ const notResolvableWhy = (kind: string): string | undefined => {
 };
 
 const plainResolution = (row: Row): string => {
+  if (resolutionUnknown(row)) return unknownWords(row.gap!);
   if (!row.resolution) return 'none recorded';
   return `${row.resolution}${row.cause ? ` (${row.cause})` : ''}`;
 };
 
 /** Rows from /v1/exceptions: the gate's own (deploy.exception) with the kind as their class. */
-export function gateRows(records: ObservationRecord[], resolutions: ObservationRecord[]): Row[] {
+export function gateRows(records: ObservationRecord[], resolutions: ObservationRecord[], reads: ResolutionReads): Row[] {
   return records
     .filter(r => r.tool === 'deploy.exception' || (r as { exception?: unknown }).exception)
     .map(r => {
@@ -183,6 +209,7 @@ export function gateRows(records: ObservationRecord[], resolutions: ObservationR
       const kind = x.kind ?? 'exception';
       const history = historyOf(resolutions, r.seq);
       const newest = history[0]?.resolution;
+      const scope = exceptionScope(r);
       return {
         seq: r.seq,
         ts: r.ts,
@@ -200,8 +227,16 @@ export function gateRows(records: ObservationRecord[], resolutions: ObservationR
         resolvable: RESOLVABLE_GATE.has(kind),
         whyNot: notResolvableWhy(kind),
         gate: true,
+        resolutionScope: scope,
+        gap: scope ? gapOf(reads, scope) : undefined,
       };
     });
+}
+
+/** The scopes to read resolutions of for these gate exceptions; `resolvable` leaves out those a person cannot resolve. */
+export function gateScopes(records: ObservationRecord[], resolvable = false): string[] {
+  const rows = gateRows(records, [], {}).filter(r => !resolvable || r.resolvable);
+  return [...new Set(rows.flatMap(r => r.resolutionScope ?? []))].sort();
 }
 
 function ResolveForm({ row, onDone }: { row: Row; onDone: (text: string, record?: ObservationRecord) => void }) {
@@ -446,6 +481,11 @@ function BulkResolve({ picked, matching, onSelectAllMatching, onClear, onSettled
               Record <strong>{STATE_WORDS[review.body.state]}</strong>{review.body.cause ? <> (cause <strong>{review.body.cause}</strong>)</> : null} for <strong>{review.send.length}</strong> {review.send.length === 1 ? 'exception' : 'exceptions'}
               {scopes.length > 0 ? <> in <strong>{scopes.join(', ')}</strong></> : null}{gateCount > 0 ? <>{scopes.length > 0 ? ' and' : ' in'} the scope of {gateCount === 1 ? 'its' : 'their'} destination for {gateCount} gate {gateCount === 1 ? 'exception' : 'exceptions'}</> : null}.
               Each is written as its own record under your name, sharing one batch id; none can be edited or removed, and a later resolution supersedes it.
+              {review.send.some(resolutionUnknown) && (
+                <p>
+                  Resolution unknown for {review.send.filter(resolutionUnknown).map(r => `seq ${r.seq}`).join(', ')}: {review.send.filter(resolutionUnknown).length === 1 ? 'it' : 'they'} may already be resolved. A new record supersedes the earlier one.
+                </p>
+              )}
               {review.skip.length > 0 && (
                 <>
                   <p>{review.skip.length} will be skipped:</p>
@@ -489,6 +529,8 @@ function RowDetail({ row, admin, onChanged, now, renderResolve }: { row: Row; ad
           )}
         </Fact>
       </FactGrid>
+      {resolutionUnknown(row) && <Hint>{GAP_WHY[row.gap!]} It is not known whether this exception was resolved.</Hint>}
+      {!resolutionUnknown(row) && (row.gap === 'unread' || row.gap === 'cut') && <Hint>{GAP_WHY[row.gap]} This history may not be complete.</Hint>}
       {!row.resolvable && <Hint>{row.whyNot}</Hint>}
       {row.resolvable && admin && (renderResolve ? renderResolve(row, onChanged) : <ResolveForm key={row.seq} row={row} onDone={onChanged} />)}
       {row.resolvable && !admin && <Hint>Only Clearance admins can resolve an exception. You can read everything here.</Hint>}
@@ -507,9 +549,12 @@ type SortId = (typeof SORTS)[number]['id'];
 // Most worrying first: something changed outside the gate, then what was seen but not attributed, then the rest.
 const SEVERITY: Record<string, number> = { 'out-of-band-detected': 0, 'out-of-band': 0, 'digest-mismatch': 1, 'untraced-apply': 2, drift: 3, 'observed-not-attributed': 4, 'break-glass': 5, 'attempted-refused': 6, unassessed: 7 };
 const severityOf = (k: string): number => SEVERITY[k] ?? 8;
-// Unresolved first (they need someone), then still live, then the ones that ended.
+// Unresolved first (they need someone), then unknown, then still live, then the ones that ended.
 const RESOLUTION_ORDER: Record<string, number> = { 'still-live': 1, 'declared-break-glass': 2, ratified: 3, reverted: 4 };
-const resolutionOf = (r: Row): number => (r.resolution ? RESOLUTION_ORDER[r.resolution] ?? 5 : 0);
+const resolutionOf = (r: Row): number => {
+  if (r.resolution) return RESOLUTION_ORDER[r.resolution] ?? 5;
+  return resolutionUnknown(r) ? 0.5 : 0;
+};
 
 /** A sorted copy; every order falls back to newest first, then seq, so it is stable. */
 export function sortRows(rows: Row[], sort: SortId): Row[] {
@@ -581,7 +626,11 @@ function RowTable({ title, rows, selected, onSelect, now, admin, onChanged, page
                     <td className={`${tk.td} ${tk.meta}`}>{shortPrincipal(r.actor) || '—'}</td>
                     <td className={`${tk.td} ${tk.meta}`}>{r.diff || '—'}</td>
                     <td className={tk.td}>
-                      {r.resolution ? <StatusChip tone={RESOLUTION_TONE[r.resolution] ?? 'warn'}>{STATE_WORDS[r.resolution] ?? r.resolution}</StatusChip> : <StatusChip tone="neutral">none recorded</StatusChip>}
+                      {r.resolution ? (
+                        <StatusChip tone={RESOLUTION_TONE[r.resolution] ?? 'warn'}>{STATE_WORDS[r.resolution] ?? r.resolution}</StatusChip>
+                      ) : (
+                        <StatusChip tone={resolutionUnknown(r) && r.gap !== 'reading' ? 'warn' : 'neutral'}>{resolutionUnknown(r) ? unknownWords(r.gap!) : 'none recorded'}</StatusChip>
+                      )}
                     </td>
                   </ExpandRow>
                 );
@@ -627,21 +676,15 @@ export function ExceptionsView({ now: nowProp, initialScope, initialOpen, initia
   const active = scope ?? scopes.data?.scopes[0];
   const cov = useCoverage(api, active, from);
   const obs = usePoll<Page<ObservationRecord> | undefined>(`obs:${active}:${from}`, async () => (active ? api.get('/v1/observations', { scope: active, kind: 'observation', since: from, limit: 200 }) : undefined), 60_000);
-  // Resolutions of every scope, not the active one only: a gate exception carries no scope and its resolutions live under
-  // the change's cluster (seq 17884: hangar-prod while hangar-dev was shown), so its history would never appear.
-  const allScopes = useMemo(() => [...new Set([...(scopes.data?.scopes ?? []), ...(active ? [active] : [])])], [scopes.data, active]);
-  const res = usePoll<Page<ObservationRecord> | undefined>(
-    `res:${allScopes.join(',')}`,
-    async () => {
-      if (allScopes.length === 0) return undefined;
-      const pages = await Promise.all(allScopes.map(sc => api.get<Page<ObservationRecord>>('/v1/observations', { scope: sc, kind: 'resolution', limit: 200 })));
-      return { items: pages.flatMap(p => p.items), next: null } as Page<ObservationRecord>;
-    },
-    60_000,
-  );
   const [picked, setPicked] = useState<Set<string>>(new Set());
   const [justRecorded, setJustRecorded] = useState<ObservationRecord[]>([]);
   const gate = usePoll<Page<ObservationRecord>>(`gate:${from}`, () => readGateExceptions(api, from), 60_000);
+  // Resolutions of the active scope and of each gate exception's own scope, observed or not: a gate exception's are
+  // written under its destination. Read once both lists have answered, so that no scope is read twice.
+  const listed = (scopes.data !== undefined || scopes.failure !== undefined) && (gate.data !== undefined || gate.failure !== undefined);
+  const resScopes = listed ? [...new Set([...gateScopes(gate.data?.items ?? []), ...(active ? [active] : [])])].sort() : [];
+  const res = usePoll<ResolutionReads>(`res:${resScopes.join('\n')}`, () => readResolutions(api, resScopes), 60_000);
+  const reads = useMemo(() => res.data ?? {}, [res.data]);
   const [notice, setNotice] = useState<string>();
   const [fading, setFading] = useState(false);
   // The confirmation lives here, not in the row's form: with "Unresolved only" on, the resolved row leaves the list.
@@ -681,12 +724,15 @@ export function ExceptionsView({ now: nowProp, initialScope, initialOpen, initia
   };
 
   const resolutions = useMemo(() => {
-    const stored = res.data?.items ?? [];
+    const stored = Object.values(reads).flatMap(r => r.items);
     const seen = new Set(stored.map(r => r.seq));
     return [...stored, ...justRecorded.filter(r => !seen.has(r.seq))];
-  }, [res.data, justRecorded]);
-  const rows = useMemo(() => observationRows(active ?? '', cov.data, obs.data?.items ?? [], resolutions), [active, cov.data, obs.data, resolutions]);
-  const gates = useMemo(() => gateRows(gate.data?.items ?? [], resolutions), [gate.data, resolutions]);
+  }, [reads, justRecorded]);
+  // An observation's state comes with the statement; only its history can be incomplete.
+  const rows = useMemo(() => observationRows(active ?? '', cov.data, obs.data?.items ?? [], resolutions).map(r => ({ ...r, gap: gapOf(reads, r.scope) })), [active, cov.data, obs.data, resolutions, reads]);
+  const gates = useMemo(() => gateRows(gate.data?.items ?? [], resolutions, reads), [gate.data, resolutions, reads]);
+  const failedScopes = resScopes.filter(s => reads[s]?.failed);
+  const cutScopes = resScopes.filter(s => reads[s]?.cut);
   const classes = useMemo(() => [...new Set([...rows, ...gates].map(r => r.klass))].sort(), [rows, gates]);
   const keep = (r: Row) => (klass === 'all' || r.klass === klass) && (!open || !r.resolution) && matchesSearch(r, query);
   const shownObs = useMemo(() => sortRows(rows.filter(keep), sort), [rows, sort, klass, open, query]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -752,6 +798,17 @@ export function ExceptionsView({ now: nowProp, initialScope, initialOpen, initia
           onSettled={keys => pick(keys, false)}
           onChanged={recorded}
         />
+      )}
+
+      {failedScopes.length > 0 && (
+        <Callout tone="warn" role="alert">
+          Could not read all the resolutions of {failedScopes.join(', ')}. Histories there may not be complete, and a gate exception with none found there says "resolution unknown": it may be resolved.
+        </Callout>
+      )}
+      {cutScopes.length > 0 && (
+        <Callout tone="warn" role="alert">
+          The list of resolutions of {cutScopes.join(', ')} was cut at the newest {RESOLUTION_PAGE_LIMIT * RESOLUTION_PAGES_PER_SCOPE}. Histories there may not be complete, and a gate exception with none found there says "resolution unknown": it may be resolved.
+        </Callout>
       )}
 
       <div className={c.stack}>

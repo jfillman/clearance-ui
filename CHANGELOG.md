@@ -7,8 +7,19 @@ history (`git log --oneline`, the `release:` commits).
 
 ## [Unreleased]
 
+### Changed
+
+- The exceptions list asks for the resolutions of the active scope and of the scopes of its gate exceptions, and the
+  navigation count for those of its gate exceptions, not of every observed scope; at most 6 requests at once (#50).
+- When the resolutions of a scope cannot be read, a gate exception with none found there says "resolution unknown", the bulk
+  review names it, and the navigation count shows "?". The other scopes are shown as usual.
+- The resolutions of a scope are read past the first 200, up to the newest 2000. When there are more, the page says that the
+  list was cut, and an exception with none found in it says "resolution unknown".
+
 ### Fixed
 
+- A resolved gate exception no longer shows as open when its cluster or workspace is not an observed scope: its resolutions
+  were never read (#50).
 - Named limits no longer says "no health record inside its interval" for a feed that is healthy now. It says that the feed is
   healthy now, and that it was not seen (or was degraded) for part of the window (#52).
 - A page asks for each scope's coverage statement once, and for the exceptions once. The navigation count, the page and the
