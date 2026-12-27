@@ -43,6 +43,7 @@ let coverageStatus = 200;
 let exceptionsStatus = 200;
 let healthPage2Fails = false;
 let emptyStatement = false;
+let healthSources: unknown[] | undefined;
 const calls: string[] = [];
 const posts: Array<{ path: string; body: any }> = [];
 const fetchMock = async (url: string, init?: { method?: string; body?: string }) => {
@@ -58,7 +59,8 @@ const fetchMock = async (url: string, init?: { method?: string; body?: string })
   if (path === '/me') return j(200, { person: 'user:dana', admin });
   if (path.startsWith('/v1/coverage')) {
     if (coverageStatus !== 200) return j(coverageStatus, { error: 'GetCoverage needs your own Clearance sign-in' });
-    return j(200, emptyStatement ? { ...statement, seen_not_cleared: { ...statement.seen_not_cleared, count: 0, items: [] } } : statement);
+    const st = healthSources ? { ...statement, health: { sources: healthSources } } : statement;
+    return j(200, emptyStatement ? { ...st, seen_not_cleared: { ...st.seen_not_cleared, count: 0, items: [] } } : st);
   }
   if (path.startsWith('/v1/observations/health')) {
     if (healthPage2Fails) return path.includes('after=') ? j(403, { error: 'no' }) : j(200, { items: healthRecords, next: 5 });
@@ -108,6 +110,7 @@ beforeEach(() => {
   exceptionsStatus = 200;
   healthPage2Fails = false;
   emptyStatement = false;
+  healthSources = undefined;
   calls.length = 0;
   posts.length = 0;
 });
@@ -209,6 +212,20 @@ describe('a failed or partial read is never clean', () => {
     });
     await act(async () => {});
     expect(screen.getByRole('tab', { name: /Coverage/ }).textContent).toBe('Coverage?');
+  });
+
+  it('Named limits says why a feed that is healthy now is still named, and keeps the old words otherwise', async () => {
+    const src = (source: string, over: Record<string, unknown>) => ({ source, state: 'blind', now: 'healthy', stale: false, failed_checks: [], last_seq: 3, last_ts: '2026-11-12T11:55:00Z', blind_seconds: 60, degraded_seconds: 0, ...over });
+    healthSources = [src('back', {}), src('slow', { state: 'degraded' }), src('down', { now: 'blind' }), src('old', { stale: true }), src('failing', { failed_checks: ['tls'] }), src('no-now', { now: undefined })];
+    await open();
+    await openTab('Named limits');
+    const why = (source: string) => within(screen.getByRole('region', { name: 'Named limits' })).getByText(source).closest('tr')!.lastElementChild!.textContent;
+    expect(why('back')).toBe('healthy now; not seen for part of the window');
+    expect(why('slow')).toBe('healthy now; degraded for part of the window');
+    expect(why('down')).toBe('no health record inside its interval');
+    expect(why('old')).toBe('no health record inside its interval');
+    expect(why('failing')).toBe('failing: tls');
+    expect(why('no-now')).toBe('no health record inside its interval');
   });
 
   it('Named limits does not say every feed reported when the coverage could not be read: it names the scope as not read', async () => {

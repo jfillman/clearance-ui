@@ -7,6 +7,11 @@ history (`git log --oneline`, the `release:` commits).
 
 ## [Unreleased]
 
+### Fixed
+
+- Named limits no longer says "no health record inside its interval" for a feed that is healthy now. It says that the feed is
+  healthy now, and that it was not seen (or was degraded) for part of the window (#52).
+
 ## [0.6.1] - 2026-12-26
 
 ### Fixed
