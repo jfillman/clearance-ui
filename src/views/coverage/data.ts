@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { coveragePollerFor, useClearanceRead, usePoll, useScopes, type ClearanceRead, type CoverageSnapshot, type ObservationRecord, type Page, type Polled } from '../../kit';
 import { gateRows, observationRows } from '../exceptions/ExceptionsView';
+import { readGateExceptions, windowFrom } from '../exceptions/reads';
 import { windowStart, type MatrixRow } from './healthModel';
 
 // Coverage's reads. Every one is a GET through the host's transport; the coverage statements ride the shared poller (one
@@ -9,7 +10,7 @@ import { windowStart, type MatrixRow } from './healthModel';
 export const DAY_MS = 86_400_000;
 /** The window the Coverage page, its tabs and the nav count all read: the same `from`, so the shared poller asks once. */
 export const COVERAGE_WINDOW_MS = 7 * DAY_MS;
-export const fromOf = (now: number, ms: number = COVERAGE_WINDOW_MS): string => new Date(now - ms).toISOString();
+export const fromOf = (now: number, ms: number = COVERAGE_WINDOW_MS): string => windowFrom(now, ms);
 
 /** The coverage statements of several scopes, each from the shared poller. */
 export function useCoverageMany(api: ClearanceRead, scopes: string[], from: string): Array<{ scope: string } & CoverageSnapshot> {
@@ -38,7 +39,7 @@ export function useOpenExceptionCount(now: number): { count?: number; loading: b
   const from = fromOf(now);
   const list = scopes.data?.scopes ?? [];
   const covs = useCoverageMany(api, list, from);
-  const gate = usePoll<Page<ObservationRecord>>(`gate:${from}`, () => api.get('/v1/exceptions', { since: from, limit: 100 }), 60_000);
+  const gate = usePoll<Page<ObservationRecord>>(`gate:${from}`, () => readGateExceptions(api, from), 60_000);
   const gateItems = gate.data?.items ?? [];
   const wantRes = gateItems.length > 0 && list.length > 0;
   const res = usePoll<Page<ObservationRecord>>(

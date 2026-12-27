@@ -14,11 +14,12 @@ import '@material-ui/core/Popper';
 import '../../kit/kitStyles.esm.js';
 import '../../kit/ExpandRow.esm.js';
 import { observationRows, gateRows } from '../exceptions/ExceptionsView.esm.js';
+import { windowFrom, readGateExceptions } from '../exceptions/reads.esm.js';
 import { windowStart } from './healthModel.esm.js';
 
 const DAY_MS = 864e5;
 const COVERAGE_WINDOW_MS = 7 * DAY_MS;
-const fromOf = (now, ms = COVERAGE_WINDOW_MS) => new Date(now - ms).toISOString();
+const fromOf = (now, ms = COVERAGE_WINDOW_MS) => windowFrom(now, ms);
 function useCoverageMany(api, scopes, from) {
   const [, setVersion] = useState(0);
   const key = scopes.join("\n");
@@ -37,7 +38,7 @@ function useOpenExceptionCount(now) {
   const from = fromOf(now);
   const list = scopes.data?.scopes ?? [];
   const covs = useCoverageMany(api, list, from);
-  const gate = usePoll(`gate:${from}`, () => api.get("/v1/exceptions", { since: from, limit: 100 }), 6e4);
+  const gate = usePoll(`gate:${from}`, () => readGateExceptions(api, from), 6e4);
   const gateItems = gate.data?.items ?? [];
   const wantRes = gateItems.length > 0 && list.length > 0;
   const res = usePoll(

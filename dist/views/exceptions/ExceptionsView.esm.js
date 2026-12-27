@@ -19,6 +19,7 @@ import '../../kit/kitStyles.esm.js';
 import { ExpandRow } from '../../kit/ExpandRow.esm.js';
 import { Time } from '../../kit/Time.esm.js';
 import { historyOf, diffSummary, REDACTED } from './diff.esm.js';
+import { windowFrom, readGateExceptions } from './reads.esm.js';
 
 const DAY = 864e5;
 const WINDOWS = [
@@ -509,7 +510,7 @@ function ExceptionsView({ now: nowProp, initialScope, initialOpen, initialWindow
   const [sort, setSort] = useState("newest");
   const [pageSize, setPageSize] = useState(DEFAULT_PAGE_SIZE);
   const win = WINDOWS.find((w) => w.id === windowId);
-  const from = new Date(now - win.ms).toISOString();
+  const from = windowFrom(now, win.ms);
   const scopes = useScopes();
   const me = usePoll("me", () => api.get("/me"), 0);
   const active = scope ?? scopes.data?.scopes[0];
@@ -527,7 +528,7 @@ function ExceptionsView({ now: nowProp, initialScope, initialOpen, initialWindow
   );
   const [picked, setPicked] = useState(/* @__PURE__ */ new Set());
   const [justRecorded, setJustRecorded] = useState([]);
-  const gate = usePoll(`gate:${from}`, () => api.get("/v1/exceptions", { since: from, limit: 100 }), 6e4);
+  const gate = usePoll(`gate:${from}`, () => readGateExceptions(api, from), 6e4);
   const [notice, setNotice] = useState();
   const [fading, setFading] = useState(false);
   useEffect(() => {

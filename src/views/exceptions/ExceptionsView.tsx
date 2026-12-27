@@ -60,6 +60,7 @@ import {
   type StatusTone,
 } from '../../kit';
 import { diffSummary, historyOf, REDACTED } from './diff';
+import { readGateExceptions, windowFrom } from './reads';
 
 // Exceptions (O-5; clearance docs/clearance-api.md "Observations and the coverage statement"): what Clearance SAW and did
 // not clear, by coverage state and class, with who did it, what changed and how each one ended, newest resolution first.
@@ -619,7 +620,7 @@ export function ExceptionsView({ now: nowProp, initialScope, initialOpen, initia
   const [sort, setSort] = useState<SortId>('newest');
   const [pageSize, setPageSize] = useState<number>(DEFAULT_PAGE_SIZE);
   const win = WINDOWS.find(w => w.id === windowId)!;
-  const from = new Date(now - win.ms).toISOString();
+  const from = windowFrom(now, win.ms);
 
   const scopes = useScopes();
   const me = usePoll<{ admin: boolean }>('me', () => api.get('/me'), 0);
@@ -640,7 +641,7 @@ export function ExceptionsView({ now: nowProp, initialScope, initialOpen, initia
   );
   const [picked, setPicked] = useState<Set<string>>(new Set());
   const [justRecorded, setJustRecorded] = useState<ObservationRecord[]>([]);
-  const gate = usePoll<Page<ObservationRecord>>(`gate:${from}`, () => api.get('/v1/exceptions', { since: from, limit: 100 }), 60_000);
+  const gate = usePoll<Page<ObservationRecord>>(`gate:${from}`, () => readGateExceptions(api, from), 60_000);
   const [notice, setNotice] = useState<string>();
   const [fading, setFading] = useState(false);
   // The confirmation lives here, not in the row's form: with "Unresolved only" on, the resolved row leaves the list.
