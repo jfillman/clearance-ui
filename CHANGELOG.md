@@ -7,6 +7,32 @@ history (`git log --oneline`, the `release:` commits).
 
 ## [Unreleased]
 
+### Changed
+
+- The exceptions list asks for the resolutions of the active scope and of the scopes of its gate exceptions, and the
+  navigation count for those of its gate exceptions, not of every observed scope; at most 6 requests at once (#50).
+- When the resolutions of a scope cannot be read, a gate exception with none found there says "resolution unknown", the bulk
+  review names it, and the navigation count shows "?". The other scopes are shown as usual.
+- The resolutions of a scope are read for the period shown, and past the first 200, up to the newest 2000. When there are
+  more, an exception older than all that were read says "resolution unknown", and the page says that the list was cut. For
+  a newer one nothing was missed, so its state and the navigation count stay known.
+- A request for resolutions that fails in passing is tried again, twice. After a resolution is recorded, the navigation count
+  is read again at once, not up to a minute later.
+
+### Fixed
+
+- A resolved gate exception no longer shows as open when its cluster or workspace is not an observed scope: its resolutions
+  were never read (#50).
+- A gate exception that names no cluster or workspace can no longer be picked for resolving, alone or in bulk. It said it
+  could be, and the core refused it. It stays open in the list and in the count, and says why.
+- The exceptions list, "Seen, not attributed" and "Named limits" show when their period starts, since it starts on a whole
+  hour and can be up to one hour longer than its name.
+- Named limits no longer says "no health record inside its interval" for a feed that is healthy now. It says that the feed is
+  healthy now, and that it was not seen (or was degraded) for part of the window (#52).
+- A page asks once for each scope's coverage statement, for the exceptions and for each scope's resolutions. The navigation
+  count, the page and the list each took their own start of the window, some milliseconds apart, so they asked three times
+  (#50). A window now starts on a whole hour, so it can be up to one hour longer than its name says.
+
 ## [0.6.1] - 2026-12-26
 
 ### Fixed

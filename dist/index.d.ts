@@ -1562,7 +1562,7 @@ declare function CoverageView({ now: nowProp, tab, onTab, scope, openCount, onSc
 declare const OPEN_UNKNOWN_TITLE = "The open-exception count could not be read, so it is unknown. It is not zero.";
 /**
  * The open-exceptions count for the nav: what Clearance saw and did not clear with no resolution yet (the coverage statements),
- * plus the gate's own exceptions of a kind a person can resolve with none. An operation on the monitoring itself is never
+ * plus the gate's own exceptions of a kind a person can resolve with none, also one that names no scope to resolve it in. An operation on the monitoring itself is never
  * resolvable, so it is not counted as something to do (the list still shows it). `count` is undefined while it loads and
  * when ANY required read failed (`failed`): a partial read is never shown as a number. A successful empty read is 0.
  */
@@ -1614,10 +1614,19 @@ interface Row {
     resolvedBy: string | null;
     resolvedAt: string | null;
     history: ObservationRecord[];
+    /** Whether a person can resolve it here: its kind allows it and, for a gate exception, it names a scope. */
     resolvable: false | true;
+    /** What the kind alone allows. The open count follows this: an exception with no scope is still open. */
+    kindResolvable: boolean;
     whyNot?: string;
     gate: boolean;
+    /** The scope a gate exception's resolutions are in; undefined when it names none. */
+    resolutionScope?: string;
+    /** Why the resolutions of this row's scope are not all here. */
+    gap?: Gap;
 }
+/** `reading`: not read yet. `unread`: the read failed. `cut`: the list was cut before it reached this record. */
+type Gap = 'reading' | 'unread' | 'cut';
 type ResolveRenderer = (row: Row, onDone: (text: string, record?: ObservationRecord) => void) => ReactNode;
 declare function ExceptionsView({ now: nowProp, initialScope, initialOpen, initialWindow, renderResolve, onScope }: {
     now?: number;

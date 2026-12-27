@@ -1,0 +1,379 @@
+[
+  {
+    "name": "a cluster",
+    "record": {
+      "destination": {
+        "cluster": "workload",
+        "environment": "prod"
+      }
+    },
+    "scope": "workload"
+  },
+  {
+    "name": "a workspace",
+    "record": {
+      "destination": {
+        "workspace": {
+          "backend": "s3",
+          "key": "net/vpc",
+          "name": "prod"
+        }
+      }
+    },
+    "scope": "s3/net/vpc#prod"
+  },
+  {
+    "name": "the cluster comes before the workspace",
+    "record": {
+      "destination": {
+        "cluster": "workload",
+        "workspace": {
+          "backend": "s3",
+          "key": "net/vpc",
+          "name": "prod"
+        }
+      }
+    },
+    "scope": "workload"
+  },
+  {
+    "name": "an empty cluster falls back to the workspace",
+    "record": {
+      "destination": {
+        "cluster": "",
+        "workspace": {
+          "backend": "s3",
+          "key": "net/vpc",
+          "name": "prod"
+        }
+      }
+    },
+    "scope": "s3/net/vpc#prod"
+  },
+  {
+    "name": "a cluster that is not a string falls back to the workspace",
+    "record": {
+      "destination": {
+        "cluster": 7,
+        "workspace": {
+          "backend": "s3",
+          "key": "net/vpc",
+          "name": "prod"
+        }
+      }
+    },
+    "scope": "s3/net/vpc#prod"
+  },
+  {
+    "name": "the lowest and the highest byte allowed",
+    "record": {
+      "destination": {
+        "cluster": "!~"
+      }
+    },
+    "scope": "!~"
+  },
+  {
+    "name": "a cluster of 256 bytes",
+    "record": {
+      "destination": {
+        "cluster": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      }
+    },
+    "scope": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+  },
+  {
+    "name": "a workspace of 256 bytes",
+    "record": {
+      "destination": {
+        "workspace": {
+          "backend": "s3",
+          "key": "kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk",
+          "name": "prod"
+        }
+      }
+    },
+    "scope": "s3/kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk#prod"
+  },
+  {
+    "name": "no destination",
+    "record": {},
+    "scope": null
+  },
+  {
+    "name": "a null destination",
+    "record": {
+      "destination": null
+    },
+    "scope": null
+  },
+  {
+    "name": "a destination that is not an object",
+    "record": {
+      "destination": "workload"
+    },
+    "scope": null
+  },
+  {
+    "name": "an empty destination",
+    "record": {
+      "destination": {}
+    },
+    "scope": null
+  },
+  {
+    "name": "an empty cluster and no workspace",
+    "record": {
+      "destination": {
+        "cluster": ""
+      }
+    },
+    "scope": null
+  },
+  {
+    "name": "a cluster that is not a string and no workspace",
+    "record": {
+      "destination": {
+        "cluster": [
+          "workload"
+        ]
+      }
+    },
+    "scope": null
+  },
+  {
+    "name": "a workspace that is not an object",
+    "record": {
+      "destination": {
+        "workspace": "s3/net/vpc#prod"
+      }
+    },
+    "scope": null
+  },
+  {
+    "name": "a null workspace",
+    "record": {
+      "destination": {
+        "workspace": null
+      }
+    },
+    "scope": null
+  },
+  {
+    "name": "a workspace with no backend",
+    "record": {
+      "destination": {
+        "workspace": {
+          "key": "net/vpc",
+          "name": "prod"
+        }
+      }
+    },
+    "scope": null
+  },
+  {
+    "name": "a workspace with an empty backend",
+    "record": {
+      "destination": {
+        "workspace": {
+          "backend": "",
+          "key": "net/vpc",
+          "name": "prod"
+        }
+      }
+    },
+    "scope": null
+  },
+  {
+    "name": "a workspace whose backend is not a string",
+    "record": {
+      "destination": {
+        "workspace": {
+          "backend": 1,
+          "key": "net/vpc",
+          "name": "prod"
+        }
+      }
+    },
+    "scope": null
+  },
+  {
+    "name": "a workspace with no key",
+    "record": {
+      "destination": {
+        "workspace": {
+          "backend": "s3",
+          "name": "prod"
+        }
+      }
+    },
+    "scope": null
+  },
+  {
+    "name": "a workspace with an empty key",
+    "record": {
+      "destination": {
+        "workspace": {
+          "backend": "s3",
+          "key": "",
+          "name": "prod"
+        }
+      }
+    },
+    "scope": null
+  },
+  {
+    "name": "a workspace whose key is not a string",
+    "record": {
+      "destination": {
+        "workspace": {
+          "backend": "s3",
+          "key": 1,
+          "name": "prod"
+        }
+      }
+    },
+    "scope": null
+  },
+  {
+    "name": "a workspace with no name",
+    "record": {
+      "destination": {
+        "workspace": {
+          "backend": "s3",
+          "key": "net/vpc"
+        }
+      }
+    },
+    "scope": null
+  },
+  {
+    "name": "a workspace with an empty name",
+    "record": {
+      "destination": {
+        "workspace": {
+          "backend": "s3",
+          "key": "net/vpc",
+          "name": ""
+        }
+      }
+    },
+    "scope": null
+  },
+  {
+    "name": "a workspace whose name is not a string",
+    "record": {
+      "destination": {
+        "workspace": {
+          "backend": "s3",
+          "key": "net/vpc",
+          "name": 1
+        }
+      }
+    },
+    "scope": null
+  },
+  {
+    "name": "a cluster of 257 bytes",
+    "record": {
+      "destination": {
+        "cluster": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      }
+    },
+    "scope": null
+  },
+  {
+    "name": "a workspace of 257 bytes",
+    "record": {
+      "destination": {
+        "workspace": {
+          "backend": "s3",
+          "key": "kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk",
+          "name": "prod"
+        }
+      }
+    },
+    "scope": null
+  },
+  {
+    "name": "256 bytes in 128 characters outside the range",
+    "record": {
+      "destination": {
+        "cluster": "\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9"
+      }
+    },
+    "scope": null
+  },
+  {
+    "name": "a space (0x20)",
+    "record": {
+      "destination": {
+        "cluster": "work load"
+      }
+    },
+    "scope": null
+  },
+  {
+    "name": "a tab",
+    "record": {
+      "destination": {
+        "cluster": "work\tload"
+      }
+    },
+    "scope": null
+  },
+  {
+    "name": "a newline at the end",
+    "record": {
+      "destination": {
+        "cluster": "workload\n"
+      }
+    },
+    "scope": null
+  },
+  {
+    "name": "a delete (0x7f)",
+    "record": {
+      "destination": {
+        "cluster": "workload\u007f"
+      }
+    },
+    "scope": null
+  },
+  {
+    "name": "a letter outside ASCII",
+    "record": {
+      "destination": {
+        "cluster": "w\u00f6rkload"
+      }
+    },
+    "scope": null
+  },
+  {
+    "name": "a space in the workspace key",
+    "record": {
+      "destination": {
+        "workspace": {
+          "backend": "s3",
+          "key": "net vpc",
+          "name": "prod"
+        }
+      }
+    },
+    "scope": null
+  },
+  {
+    "name": "a refused cluster does not fall back to the workspace",
+    "record": {
+      "destination": {
+        "cluster": "work load",
+        "workspace": {
+          "backend": "s3",
+          "key": "net/vpc",
+          "name": "prod"
+        }
+      }
+    },
+    "scope": null
+  }
+]

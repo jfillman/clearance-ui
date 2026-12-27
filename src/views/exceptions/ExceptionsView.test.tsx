@@ -38,7 +38,7 @@ let bulkFail = new Set<number>();
 let bulkRefuseCall = 0;
 let bulkCalls = 0;
 let scopeList = ['acct-1'];
-// Resolutions that live under another scope (a gate exception's: the change's cluster).
+// Resolutions that live under another scope (a gate exception's: its destination's).
 let otherScopeRes: unknown[] = [];
 const mockApis: Record<string, unknown> = {
   'core.discovery': { getBaseUrl: async () => 'http://be/api/clearance' },
@@ -67,7 +67,7 @@ const mockApis: Record<string, unknown> = {
       if (path.startsWith('/v1/coverage')) return j(200, resolveNext ? { ...statement(), seen_not_cleared: { ...statement().seen_not_cleared, items: statement().seen_not_cleared.items.map(i => (i.seq === 9723 ? { ...i, resolution: 'ratified' } : i)) } } : statement());
       if (path.includes('kind=resolution')) return j(200, { items: path.includes('scope=acct-1') ? resolutions : otherScopeRes, next: null });
       if (path.startsWith('/v1/observations')) return j(200, { items: observations, next: null });
-      if (path.startsWith('/v1/exceptions')) return j(200, { items: [{ seq: 700, ts: '2026-11-12T08:00:00Z', tool: 'deploy.exception', app: 'gate-api', exception: { kind: 'drift', actor: 'user:x', detail: 'replicas 2 -> 5' } }, { seq: 701, ts: '2026-11-12T08:10:00Z', tool: 'deploy.exception', exception: { kind: 'attempted-refused', actor: 'user:y' } }], next: null });
+      if (path.startsWith('/v1/exceptions')) return j(200, { items: [{ seq: 700, ts: '2026-11-12T08:00:00Z', tool: 'deploy.exception', app: 'gate-api', destination: { cluster: 'workload', environment: 'prod' }, exception: { kind: 'drift', actor: 'user:x', detail: 'replicas 2 -> 5' } }, { seq: 701, ts: '2026-11-12T08:10:00Z', tool: 'deploy.exception', exception: { kind: 'attempted-refused', actor: 'user:y' } }], next: null });
       return j(404, { error: 'no' });
     },
   },

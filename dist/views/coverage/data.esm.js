@@ -13,12 +13,13 @@ import '../../kit/Pager.esm.js';
 import '@material-ui/core/Popper';
 import '../../kit/kitStyles.esm.js';
 import '../../kit/ExpandRow.esm.js';
-import { observationRows, gateRows } from '../exceptions/ExceptionsView.esm.js';
+import { gateScopes, gateRows, observationRows } from '../exceptions/ExceptionsView.esm.js';
+import { useResolutions, windowFrom, readGateExceptions } from '../exceptions/reads.esm.js';
 import { windowStart } from './healthModel.esm.js';
 
 const DAY_MS = 864e5;
 const COVERAGE_WINDOW_MS = 7 * DAY_MS;
-const fromOf = (now, ms = COVERAGE_WINDOW_MS) => new Date(now - ms).toISOString();
+const fromOf = (now, ms = COVERAGE_WINDOW_MS) => windowFrom(now, ms);
 function useCoverageMany(api, scopes, from) {
   const [, setVersion] = useState(0);
   const key = scopes.join("\n");
@@ -37,25 +38,18 @@ function useOpenExceptionCount(now) {
   const from = fromOf(now);
   const list = scopes.data?.scopes ?? [];
   const covs = useCoverageMany(api, list, from);
-  const gate = usePoll(`gate:${from}`, () => api.get("/v1/exceptions", { since: from, limit: 100 }), 6e4);
+  const gate = usePoll(`gate:${from}`, () => readGateExceptions(api, from), 6e4);
   const gateItems = gate.data?.items ?? [];
-  const wantRes = gateItems.length > 0 && list.length > 0;
-  const res = usePoll(
-    `count-res:${list.join(",")}:${wantRes}`,
-    async () => {
-      if (!wantRes) return { items: [], next: null };
-      const pages = await Promise.all(list.map((sc) => api.get("/v1/observations", { scope: sc, kind: "resolution", limit: 200 })));
-      return { items: pages.flatMap((p) => p.items), next: null };
-    },
-    6e4
-  );
+  const resScopes = gateScopes(gateItems, true);
+  const res = useResolutions(api, resScopes, from);
+  const reads = res.data ?? {};
+  const gates = gateRows(gateItems, Object.values(reads).flatMap((r) => r.items), reads).filter((r) => r.kindResolvable && !r.resolution);
   if (scopes.failure) return { loading: false, failed: true };
   if (scopes.data === void 0) return { loading: true };
-  if (covs.some((c) => c.failure !== void 0) || gate.failure !== void 0 || res.failure !== void 0) return { loading: false, failed: true };
-  if (covs.some((c) => c.data === void 0) || gate.data === void 0 || res.data === void 0) return { loading: true };
-  const obs = covs.flatMap((c) => observationRows(c.scope, c.data, [], [])).filter((r) => r.resolvable && !r.resolution).length;
-  const gates = gateRows(gateItems, res.data.items).filter((r) => r.resolvable && !r.resolution).length;
-  return { count: obs + gates, loading: false };
+  if (covs.some((c) => c.failure !== void 0) || gate.failure !== void 0 || resScopes.some((s) => reads[s]?.failed) || gates.some((r) => r.gap === "cut")) return { loading: false, failed: true };
+  if (covs.some((c) => c.data === void 0) || gate.data === void 0 || gates.some((r) => r.gap === "reading")) return { loading: true };
+  const obs = covs.flatMap((c) => observationRows(c.scope, c.data, [], [])).filter((r) => r.kindResolvable && !r.resolution).length;
+  return { count: obs + gates.length, loading: false };
 }
 const PAGES_PER_SCOPE = 10;
 const PAGE_LIMIT = 200;

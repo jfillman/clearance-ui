@@ -24,6 +24,7 @@ import {
   whenTitle,
   Tooltip,
   type ObservationRecord,
+  type ObserveSourceHealth,
   type Page,
   type StatusTone,
 } from '../../kit';
@@ -81,7 +82,7 @@ function NotAttributed({ scopes, now, onOpen }: { scopes: string[]; now: number;
   );
   const failed = covs.find(cv => cv.failure !== undefined && cv.data === undefined)?.failure;
   return (
-    <Section framed aria-label="Not attributed" title="Seen, not attributed" count={`${rows.length} in the last 7 days`}>
+    <Section framed aria-label="Not attributed" title="Seen, not attributed" count={<>{rows.length} in the last 7 days, since <Time iso={from} /></>}>
       {failed !== undefined && <TabError error={new Error(readDeniedText(failed))} what="the coverage statement" />}
       {obs.failure !== undefined && <TabError error={new Error(readDeniedText(obs.failure))} what="the observations" onRetry={obs.refresh} />}
       {rows.length === 0 ? (
@@ -122,11 +123,19 @@ interface Limit {
   tone: StatusTone;
 }
 
+// `state` is the worst state in the window and `now` the current one. A host or an older core may send no `now`.
+function whyLimited(h: ObserveSourceHealth): string {
+  if (h.failed_checks.length) return `failing: ${h.failed_checks.join(', ')}`;
+  if (h.now === 'healthy' && !h.stale) return `healthy now; ${h.state === 'blind' ? 'not seen' : h.state} for part of the window`;
+  return 'no health record inside its interval';
+}
+
 function NamedLimits({ scopes, now }: { scopes: string[]; now: number }) {
   const c = useStyles();
   const tk = useTableKit();
   const api = useClearanceRead();
-  const covs = useCoverageMany(api, scopes, fromOf(now));
+  const from = fromOf(now);
+  const covs = useCoverageMany(api, scopes, from);
   const limits = useMemo(() => {
     const out: Limit[] = [];
     for (const cv of covs) {
@@ -138,7 +147,7 @@ function NamedLimits({ scopes, now }: { scopes: string[]; now: number }) {
       st.could_not_see.audit_gaps.forEach(g => out.push({ key: `${cv.scope}-gap-${g.seq}`, scope: cv.scope, kind: 'audit gap', source: g.source, window: g.ts, why: g.reason, tone: 'bad' }));
       for (const h of st.health.sources) {
         if (h.state === 'healthy' && !h.stale && h.failed_checks.length === 0) continue;
-        out.push({ key: `${cv.scope}-src-${h.source}`, scope: cv.scope, kind: h.stale && h.state === 'healthy' ? 'feed stale' : `feed ${h.state}`, source: h.source, window: h.last_ts ?? 'never seen', why: h.failed_checks.length ? `failing: ${h.failed_checks.join(', ')}` : 'no health record inside its interval', tone: h.state === 'blind' || h.stale ? 'bad' : 'warn' });
+        out.push({ key: `${cv.scope}-src-${h.source}`, scope: cv.scope, kind: h.stale && h.state === 'healthy' ? 'feed stale' : `feed ${h.state}`, source: h.source, window: h.last_ts ?? 'never seen', why: whyLimited(h), tone: h.state === 'blind' || h.stale ? 'bad' : 'warn' });
       }
       if (st.source_integrity.unverified > 0) out.push({ key: `${cv.scope}-int`, scope: cv.scope, kind: 'unverified source', source: '', window: '', why: `${st.source_integrity.unverified} of ${st.source_integrity.observations} observations are not yet verified as delivered unaltered`, tone: 'warn' });
       if (st.truncated || st.seen_not_cleared.truncated) out.push({ key: `${cv.scope}-trunc`, scope: cv.scope, kind: 'list truncated', source: '', window: '', why: 'The statement lists the first 200 items; narrow the window to see the rest.', tone: 'neutral' });
@@ -150,7 +159,7 @@ function NamedLimits({ scopes, now }: { scopes: string[]; now: number }) {
   const failedScopes = unread.filter(cv => cv.failure !== undefined);
   const failed = failedScopes[0]?.failure;
   return (
-    <Section framed aria-label="Named limits" title="Named limits" count={`${limits.length} named`}>
+    <Section framed aria-label="Named limits" title="Named limits" count={<>{limits.length} named in the last 7 days, since <Time iso={from} /></>}>
       {failed !== undefined && <TabError error={new Error(readDeniedText(failed))} what={`the coverage statement of ${failedScopes.map(f => f.scope).join(', ')}`} />}
       {limits.length === 0 ? (
         <EmptyNote inset>
