@@ -1,4 +1,4 @@
-import { jsxs, jsx } from 'react/jsx-runtime';
+import { jsxs, jsx, Fragment } from 'react/jsx-runtime';
 import { useMemo, useState } from 'react';
 import { makeStyles } from '@material-ui/core/styles';
 import { relativeTime, whenTitle, shortPrincipal } from '../../kit/format.esm.js';
@@ -58,7 +58,11 @@ function NotAttributed({ scopes, now, onOpen }) {
     [covs, obs.data]
   );
   const failed = covs.find((cv) => cv.failure !== void 0 && cv.data === void 0)?.failure;
-  return /* @__PURE__ */ jsxs(Section, { framed: true, "aria-label": "Not attributed", title: "Seen, not attributed", count: `${rows.length} in the last 7 days`, children: [
+  return /* @__PURE__ */ jsxs(Section, { framed: true, "aria-label": "Not attributed", title: "Seen, not attributed", count: /* @__PURE__ */ jsxs(Fragment, { children: [
+    rows.length,
+    " in the last 7 days, since ",
+    /* @__PURE__ */ jsx(Time, { iso: from })
+  ] }), children: [
     failed !== void 0 && /* @__PURE__ */ jsx(TabError, { error: new Error(readDeniedText(failed)), what: "the coverage statement" }),
     obs.failure !== void 0 && /* @__PURE__ */ jsx(TabError, { error: new Error(readDeniedText(obs.failure)), what: "the observations", onRetry: obs.refresh }),
     rows.length === 0 ? /* @__PURE__ */ jsx(EmptyNote, { inset: true, children: scopes.length === 0 ? "No scope is linked, so nothing is observed." : "Nothing was seen without an author in this window." }) : /* @__PURE__ */ jsx("div", { className: c.scroll, children: /* @__PURE__ */ jsxs("table", { className: tk.table, children: [
@@ -84,7 +88,8 @@ function NamedLimits({ scopes, now }) {
   const c = useStyles();
   const tk = useTableKit();
   const api = useClearanceRead();
-  const covs = useCoverageMany(api, scopes, fromOf(now));
+  const from = fromOf(now);
+  const covs = useCoverageMany(api, scopes, from);
   const limits = useMemo(() => {
     const out = [];
     for (const cv of covs) {
@@ -106,7 +111,11 @@ function NamedLimits({ scopes, now }) {
   const unread = covs.filter((cv) => cv.data === void 0);
   const failedScopes = unread.filter((cv) => cv.failure !== void 0);
   const failed = failedScopes[0]?.failure;
-  return /* @__PURE__ */ jsxs(Section, { framed: true, "aria-label": "Named limits", title: "Named limits", count: `${limits.length} named`, children: [
+  return /* @__PURE__ */ jsxs(Section, { framed: true, "aria-label": "Named limits", title: "Named limits", count: /* @__PURE__ */ jsxs(Fragment, { children: [
+    limits.length,
+    " named in the last 7 days, since ",
+    /* @__PURE__ */ jsx(Time, { iso: from })
+  ] }), children: [
     failed !== void 0 && /* @__PURE__ */ jsx(TabError, { error: new Error(readDeniedText(failed)), what: `the coverage statement of ${failedScopes.map((f) => f.scope).join(", ")}` }),
     limits.length === 0 ? /* @__PURE__ */ jsxs(EmptyNote, { inset: true, children: [
       scopes.length === 0 && "No scope is linked, so there is nothing to name.",

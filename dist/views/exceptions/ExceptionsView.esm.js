@@ -87,6 +87,7 @@ function observationRows(scope, cov, observations, resolutions) {
       resolvedAt: it.resolved_at,
       history: historyOf(resolutions, it.seq),
       resolvable: !mon,
+      kindResolvable: !mon,
       whyNot: mon ? "An operation on the monitoring itself is never waved through: it stays in the packet as it is." : void 0,
       gate: false
     };
@@ -102,6 +103,7 @@ const notResolvableWhy = (kind) => {
   if (kind === "monitoring-protection") return "An operation on the monitoring itself is never waved through.";
   return "A refused attempt landed nothing: there is nothing to resolve.";
 };
+const NO_SCOPE_WHY = "This record names no cluster or workspace that a resolution can be written for, so it cannot be resolved. It leaves this list when it is older than the period shown.";
 const plainResolution = (row) => {
   if (resolutionUnknown(row)) return unknownWords(row.gap);
   if (!row.resolution) return "none recorded";
@@ -115,6 +117,7 @@ function gateRows(records, resolutions, reads) {
     const history = historyOf(resolutions, r.seq);
     const newest = history[0]?.resolution;
     const scope = exceptionScope(r);
+    const kindResolvable = RESOLVABLE_GATE.has(kind);
     return {
       seq: r.seq,
       ts: r.ts,
@@ -129,16 +132,17 @@ function gateRows(records, resolutions, reads) {
       resolvedBy: newest?.by ?? null,
       resolvedAt: history[0]?.ts ?? null,
       history,
-      resolvable: RESOLVABLE_GATE.has(kind),
-      whyNot: notResolvableWhy(kind),
+      resolvable: kindResolvable && scope !== void 0,
+      kindResolvable,
+      whyNot: notResolvableWhy(kind) ?? (scope === void 0 ? NO_SCOPE_WHY : void 0),
       gate: true,
       resolutionScope: scope,
       gap: scope ? gapOf(reads, scope) : void 0
     };
   });
 }
-function gateScopes(records, resolvable = false) {
-  const rows = gateRows(records, [], {}).filter((r) => !resolvable || r.resolvable);
+function gateScopes(records, countedOnly = false) {
+  const rows = gateRows(records, [], {}).filter((r) => !countedOnly || r.kindResolvable);
   return [...new Set(rows.flatMap((r) => r.resolutionScope ?? []))].sort();
 }
 function ResolveForm({ row, onDone }) {
@@ -640,6 +644,10 @@ function ExceptionsView({ now: nowProp, initialScope, initialOpen, initialWindow
         onScope?.(v || void 0);
       } }),
       /* @__PURE__ */ jsx(FilterChips, { label: "Window", options: WINDOWS.map((w) => ({ id: w.id, label: w.label })), value: windowId, onChange: setWindowId }),
+      /* @__PURE__ */ jsxs(Count, { children: [
+        "since ",
+        /* @__PURE__ */ jsx(Time, { iso: from })
+      ] }),
       /* @__PURE__ */ jsx(FilterChips, { label: "Class", options: [{ id: "all", label: "All" }, ...classes.map((k) => ({ id: k, label: k }))], value: klass, onChange: setKlass }),
       /* @__PURE__ */ jsx(FilterGroup, { label: "Resolution", children: /* @__PURE__ */ jsx(FilterChip, { on: open, onClick: () => setOpen((o) => !o), children: "Unresolved only" }) }),
       /* @__PURE__ */ jsx(FilterSelect, { label: "Sort", value: sort, options: SORTS.map((o) => ({ value: o.id, label: o.label })), onChange: (v) => {

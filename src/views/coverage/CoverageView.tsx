@@ -82,7 +82,7 @@ function NotAttributed({ scopes, now, onOpen }: { scopes: string[]; now: number;
   );
   const failed = covs.find(cv => cv.failure !== undefined && cv.data === undefined)?.failure;
   return (
-    <Section framed aria-label="Not attributed" title="Seen, not attributed" count={`${rows.length} in the last 7 days`}>
+    <Section framed aria-label="Not attributed" title="Seen, not attributed" count={<>{rows.length} in the last 7 days, since <Time iso={from} /></>}>
       {failed !== undefined && <TabError error={new Error(readDeniedText(failed))} what="the coverage statement" />}
       {obs.failure !== undefined && <TabError error={new Error(readDeniedText(obs.failure))} what="the observations" onRetry={obs.refresh} />}
       {rows.length === 0 ? (
@@ -134,7 +134,8 @@ function NamedLimits({ scopes, now }: { scopes: string[]; now: number }) {
   const c = useStyles();
   const tk = useTableKit();
   const api = useClearanceRead();
-  const covs = useCoverageMany(api, scopes, fromOf(now));
+  const from = fromOf(now);
+  const covs = useCoverageMany(api, scopes, from);
   const limits = useMemo(() => {
     const out: Limit[] = [];
     for (const cv of covs) {
@@ -158,7 +159,7 @@ function NamedLimits({ scopes, now }: { scopes: string[]; now: number }) {
   const failedScopes = unread.filter(cv => cv.failure !== undefined);
   const failed = failedScopes[0]?.failure;
   return (
-    <Section framed aria-label="Named limits" title="Named limits" count={`${limits.length} named`}>
+    <Section framed aria-label="Named limits" title="Named limits" count={<>{limits.length} named in the last 7 days, since <Time iso={from} /></>}>
       {failed !== undefined && <TabError error={new Error(readDeniedText(failed))} what={`the coverage statement of ${failedScopes.map(f => f.scope).join(', ')}`} />}
       {limits.length === 0 ? (
         <EmptyNote inset>

@@ -20,6 +20,10 @@ history (`git log --oneline`, the `release:` commits).
 
 - A resolved gate exception no longer shows as open when its cluster or workspace is not an observed scope: its resolutions
   were never read (#50).
+- A gate exception that names no cluster or workspace can no longer be picked for resolving, alone or in bulk. It said it
+  could be, and the core refused it. It stays open in the list and in the count, and says why.
+- The exceptions list, "Seen, not attributed" and "Named limits" show when their period starts, since it starts on a whole
+  hour and can be up to one hour longer than its name.
 - Named limits no longer says "no health record inside its interval" for a feed that is healthy now. It says that the feed is
   healthy now, and that it was not seen (or was degraded) for part of the window (#52).
 - A page asks for each scope's coverage statement once, and for the exceptions once. The navigation count, the page and the

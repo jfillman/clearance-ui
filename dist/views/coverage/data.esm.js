@@ -43,12 +43,12 @@ function useOpenExceptionCount(now) {
   const resScopes = gateScopes(gateItems, true);
   const res = usePoll(`count-res:${resScopes.join("\n")}`, () => readResolutions(api, resScopes), 6e4);
   const reads = res.data ?? {};
-  const gates = gateRows(gateItems, Object.values(reads).flatMap((r) => r.items), reads).filter((r) => r.resolvable && !r.resolution);
+  const gates = gateRows(gateItems, Object.values(reads).flatMap((r) => r.items), reads).filter((r) => r.kindResolvable && !r.resolution);
   if (scopes.failure) return { loading: false, failed: true };
   if (scopes.data === void 0) return { loading: true };
   if (covs.some((c) => c.failure !== void 0) || gate.failure !== void 0 || resScopes.some((s) => reads[s]?.failed) || gates.some((r) => r.gap === "cut")) return { loading: false, failed: true };
   if (covs.some((c) => c.data === void 0) || gate.data === void 0 || gates.some((r) => r.gap === "reading")) return { loading: true };
-  const obs = covs.flatMap((c) => observationRows(c.scope, c.data, [], [])).filter((r) => r.resolvable && !r.resolution).length;
+  const obs = covs.flatMap((c) => observationRows(c.scope, c.data, [], [])).filter((r) => r.kindResolvable && !r.resolution).length;
   return { count: obs + gates.length, loading: false };
 }
 const PAGES_PER_SCOPE = 10;

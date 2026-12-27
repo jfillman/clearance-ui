@@ -70,7 +70,7 @@ const fetchMock = async (url: string, init?: { method?: string; body?: string })
   if (path.startsWith('/v1/observations')) return j(200, { items: observations, next: null });
   if (path.startsWith('/v1/exceptions') && exceptionsStatus !== 200) return j(exceptionsStatus, { error: 'denied' });
   if (path.startsWith('/v1/exceptions')) {
-    const gate = [{ seq: 700, ts: '2026-11-12T08:00:00Z', tool: 'deploy.exception', app: 'gate-api', exception: { kind: 'drift', actor: 'user:x', detail: 'replicas 2 -> 5' } }, { seq: 701, ts: '2026-11-12T08:10:00Z', tool: 'deploy.exception', exception: { kind: 'attempted-refused', actor: 'user:y' } }];
+    const gate = [{ seq: 700, ts: '2026-11-12T08:00:00Z', tool: 'deploy.exception', app: 'gate-api', destination: { cluster: 'workload', environment: 'prod' }, exception: { kind: 'drift', actor: 'user:x', detail: 'replicas 2 -> 5' } }, { seq: 701, ts: '2026-11-12T08:10:00Z', tool: 'deploy.exception', exception: { kind: 'attempted-refused', actor: 'user:y' } }];
     return j(200, { items: emptyStatement ? [] : gate, next: null });
   }
   return j(404, { error: 'no' });
@@ -212,6 +212,19 @@ describe('a failed or partial read is never clean', () => {
     });
     await act(async () => {});
     expect(screen.getByRole('tab', { name: /Coverage/ }).textContent).toBe('Coverage?');
+  });
+
+  it('Not attributed and Named limits give the real start of the window, a whole hour', async () => {
+    await act(async () => {
+      render(<CoverageView now={NOW + 34 * 60_000} tab="not-attributed" />);
+    });
+    await act(async () => {});
+    const start = () => screen.getByRole('region', { name: /Not attributed|Named limits/ }).querySelector('time')!.getAttribute('datetime');
+    expect(start()).toBe('2026-11-05T12:00:00.000Z');
+    expect(screen.getByRole('region', { name: 'Not attributed' }).textContent).toContain('in the last 7 days, since ');
+    await openTab('Named limits');
+    expect(start()).toBe('2026-11-05T12:00:00.000Z');
+    expect(screen.getByRole('region', { name: 'Named limits' }).textContent).toContain('named in the last 7 days, since ');
   });
 
   it('Named limits says why a feed that is healthy now is still named, and keeps the old words otherwise', async () => {

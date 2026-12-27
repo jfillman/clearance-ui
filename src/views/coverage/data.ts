@@ -29,7 +29,7 @@ export const OPEN_UNKNOWN_TITLE = 'The open-exception count could not be read, s
 
 /**
  * The open-exceptions count for the nav: what Clearance saw and did not clear with no resolution yet (the coverage statements),
- * plus the gate's own exceptions of a kind a person can resolve with none. An operation on the monitoring itself is never
+ * plus the gate's own exceptions of a kind a person can resolve with none, also one that names no scope to resolve it in. An operation on the monitoring itself is never
  * resolvable, so it is not counted as something to do (the list still shows it). `count` is undefined while it loads and
  * when ANY required read failed (`failed`): a partial read is never shown as a number. A successful empty read is 0.
  */
@@ -44,14 +44,14 @@ export function useOpenExceptionCount(now: number): { count?: number; loading: b
   const resScopes = gateScopes(gateItems, true);
   const res = usePoll<ResolutionReads>(`count-res:${resScopes.join('\n')}`, () => readResolutions(api, resScopes), 60_000);
   const reads = res.data ?? {};
-  const gates = gateRows(gateItems, Object.values(reads).flatMap(r => r.items), reads).filter(r => r.resolvable && !r.resolution);
+  const gates = gateRows(gateItems, Object.values(reads).flatMap(r => r.items), reads).filter(r => r.kindResolvable && !r.resolution);
   if (scopes.failure) return { loading: false, failed: true };
   if (scopes.data === undefined) return { loading: true };
   // Any read whose latest try failed makes the count unknown, even when older data is retained: that data may be stale.
   // So does an exception with no resolution found in a list that was cut: it is not known to be open.
   if (covs.some(c => c.failure !== undefined) || gate.failure !== undefined || resScopes.some(s => reads[s]?.failed) || gates.some(r => r.gap === 'cut')) return { loading: false, failed: true };
   if (covs.some(c => c.data === undefined) || gate.data === undefined || gates.some(r => r.gap === 'reading')) return { loading: true };
-  const obs = covs.flatMap(c => observationRows(c.scope, c.data, [], [])).filter(r => r.resolvable && !r.resolution).length;
+  const obs = covs.flatMap(c => observationRows(c.scope, c.data, [], [])).filter(r => r.kindResolvable && !r.resolution).length;
   return { count: obs + gates.length, loading: false };
 }
 

@@ -108,7 +108,10 @@ export interface Row {
   resolvedBy: string | null;
   resolvedAt: string | null;
   history: ObservationRecord[];
+  /** Whether a person can resolve it here: its kind allows it and, for a gate exception, it names a scope. */
   resolvable: false | true;
+  /** What the kind alone allows. The open count follows this: an exception with no scope is still open. */
+  kindResolvable: boolean;
   whyNot?: string;
   gate: boolean;
   /** The scope a gate exception's resolutions are in; undefined when it names none. */
@@ -174,6 +177,7 @@ export function observationRows(scope: string, cov: CoverageStatement | undefine
       resolvedAt: it.resolved_at,
       history: historyOf(resolutions, it.seq),
       resolvable: !mon,
+      kindResolvable: !mon,
       whyNot: mon ? 'An operation on the monitoring itself is never waved through: it stays in the packet as it is.' : undefined,
       gate: false,
     };
@@ -193,6 +197,8 @@ const notResolvableWhy = (kind: string): string | undefined => {
   return 'A refused attempt landed nothing: there is nothing to resolve.';
 };
 
+const NO_SCOPE_WHY = 'This record names no cluster or workspace that a resolution can be written for, so it cannot be resolved. It leaves this list when it is older than the period shown.';
+
 const plainResolution = (row: Row): string => {
   if (resolutionUnknown(row)) return unknownWords(row.gap!);
   if (!row.resolution) return 'none recorded';
@@ -210,6 +216,7 @@ export function gateRows(records: ObservationRecord[], resolutions: ObservationR
       const history = historyOf(resolutions, r.seq);
       const newest = history[0]?.resolution;
       const scope = exceptionScope(r);
+      const kindResolvable = RESOLVABLE_GATE.has(kind);
       return {
         seq: r.seq,
         ts: r.ts,
@@ -224,8 +231,9 @@ export function gateRows(records: ObservationRecord[], resolutions: ObservationR
         resolvedBy: newest?.by ?? null,
         resolvedAt: history[0]?.ts ?? null,
         history,
-        resolvable: RESOLVABLE_GATE.has(kind),
-        whyNot: notResolvableWhy(kind),
+        resolvable: kindResolvable && scope !== undefined,
+        kindResolvable,
+        whyNot: notResolvableWhy(kind) ?? (scope === undefined ? NO_SCOPE_WHY : undefined),
         gate: true,
         resolutionScope: scope,
         gap: scope ? gapOf(reads, scope) : undefined,
@@ -233,9 +241,9 @@ export function gateRows(records: ObservationRecord[], resolutions: ObservationR
     });
 }
 
-/** The scopes to read resolutions of for these gate exceptions; `resolvable` leaves out those a person cannot resolve. */
-export function gateScopes(records: ObservationRecord[], resolvable = false): string[] {
-  const rows = gateRows(records, [], {}).filter(r => !resolvable || r.resolvable);
+/** The scopes to read resolutions of for these gate exceptions; `countedOnly` leaves out the kinds that are never counted. */
+export function gateScopes(records: ObservationRecord[], countedOnly = false): string[] {
+  const rows = gateRows(records, [], {}).filter(r => !countedOnly || r.kindResolvable);
   return [...new Set(rows.flatMap(r => r.resolutionScope ?? []))].sort();
 }
 
@@ -769,6 +777,7 @@ export function ExceptionsView({ now: nowProp, initialScope, initialOpen, initia
       <FilterBar end={filterEnd}>
         <FilterSelect label="Scope" value={active ?? ''} disabled={!scopes.data?.scopes.length} options={(scopes.data?.scopes ?? []).map(s => ({ value: s, label: s }))} onChange={v => { setScope(v || undefined); setSelected(undefined); onScope?.(v || undefined); }} />
         <FilterChips label="Window" options={WINDOWS.map(w => ({ id: w.id, label: w.label }))} value={windowId} onChange={setWindowId} />
+        <Count>since <Time iso={from} /></Count>
         <FilterChips label="Class" options={[{ id: 'all', label: 'All' }, ...classes.map(k => ({ id: k, label: k }))]} value={klass} onChange={setKlass} />
         <FilterGroup label="Resolution">
           <FilterChip on={open} onClick={() => setOpen(o => !o)}>Unresolved only</FilterChip>

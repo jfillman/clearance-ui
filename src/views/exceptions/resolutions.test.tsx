@@ -102,8 +102,40 @@ it('asks only for the active scope and the scopes of the gate exceptions, and fo
   expect([...new Set(asked)].sort()).toEqual(['acct-1', 'workload']);
   expect(readsOf('acct-1')).toHaveLength(1); // the list
   expect(readsOf('workload')).toHaveLength(2); // the list and the count
-  expect(gateRow('nowhere').textContent).toContain('none recorded');
   expect(count.count).toBe(3);
+});
+
+const NO_SCOPE = 'This record names no cluster or workspace that a resolution can be written for, so it cannot be resolved. It leaves this list when it is older than the period shown.';
+
+it('keeps an exception with no scope open and counted, but does not let it be picked to resolve', async () => {
+  exceptions = [inCluster(700, 'somewhere', 'workload'), gate(701, 'nowhere'), { ...gate(702, 'tried'), exception: { kind: 'attempted-refused' } }];
+  await open();
+  const row = gateRow('nowhere');
+  expect(row.textContent).toContain('none recorded');
+  expect(row.textContent).not.toContain('resolution unknown');
+  expect(within(row).queryByRole('checkbox')).toBeNull();
+  expect(count).toEqual({ count: 2, loading: false });
+  fireEvent.click(row);
+  const detail = screen.getByRole('region', { name: 'Exception detail' });
+  expect(detail.textContent).toContain(NO_SCOPE);
+  expect(within(detail).queryByLabelText('Resolution state')).toBeNull();
+  fireEvent.click(within(screen.getByRole('region', { name: 'Gate exceptions' })).getByLabelText('Select all resolvable on this page of Gate exceptions'));
+  expect(within(screen.getByRole('region', { name: 'Resolve selected' })).getByText('1 selected')).toBeTruthy();
+  expect(screen.queryByText(/Select all \d+ matching/)).toBeNull(); // the one picked is all there is to pick
+  // The kind's reason comes first.
+  fireEvent.click(gateRow('tried'));
+  expect(screen.getByRole('region', { name: 'Exception detail' }).textContent).toContain('nothing to resolve');
+  expect(screen.getByRole('region', { name: 'Exception detail' }).textContent).not.toContain('names no cluster');
+});
+
+it('gives the real start of the chosen window, a whole hour', async () => {
+  await open();
+  const start = () => screen.getByRole('group', { name: 'Window' }).parentElement!.parentElement!.querySelector('time')!.getAttribute('datetime');
+  expect(start()).toBe('2026-11-11T12:00:00.000Z');
+  await act(async () => {
+    fireEvent.click(within(screen.getByRole('group', { name: 'Window' })).getByText('30 days'));
+  });
+  expect(start()).toBe('2026-10-13T12:00:00.000Z');
 });
 
 it('says "resolution unknown" for a scope that cannot be read, keeps the others, and gives no count', async () => {
