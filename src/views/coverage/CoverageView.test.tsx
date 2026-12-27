@@ -36,6 +36,7 @@ const healthRecords = [
   { seq: 41, ts: '2026-11-10T03:00:00Z', scope: 'acct-1', source: { name: 'cloudtrail' }, tool: 'observation.audit-gap', gap: { state: 'blind', reason: 'delivery stopped' } },
 ];
 let admin = true;
+let scopesTruncated: boolean | undefined;
 let scopeList = ['acct-1'];
 let postStatus = 200;
 let entry = '/?view=coverage';
@@ -55,7 +56,7 @@ const fetchMock = async (url: string, init?: { method?: string; body?: string })
     posts.push({ path, body });
     return postStatus === 200 ? j(200, { seq: 9900, about: 9723, scope: 'acct-1', state: body.state, cause: body.cause ?? null, note: body.note ?? null }) : j(postStatus, { error: 'only Clearance admins may do this', rule: 'BACKSTAGE-ADMIN' });
   }
-  if (path === '/scopes') return j(200, { scopes: scopeList, source: 'config' });
+  if (path === '/scopes') return j(200, { scopes: scopeList, source: 'config', ...(scopesTruncated === undefined ? {} : { truncated: scopesTruncated }) });
   if (path === '/me') return j(200, { person: 'user:dana', admin });
   if (path.startsWith('/v1/coverage')) {
     if (coverageStatus !== 200) return j(coverageStatus, { error: 'GetCoverage needs your own Clearance sign-in' });
@@ -166,6 +167,18 @@ describe('the Coverage route', () => {
 });
 
 describe('a failed or partial read is never clean', () => {
+  afterEach(() => { scopesTruncated = undefined; });
+  it.each([[undefined, 'Coverage3'], [false, 'Coverage3'], [true, 'Coverage?']])('a scope list with truncated %s: the page says that it is cut, and gives no count, only when it is', async (truncated, tab) => {
+    scopesTruncated = truncated;
+    await act(async () => {
+      render(<ClearancePage />);
+    });
+    await act(async () => {});
+    expect(screen.getByRole('tab', { name: /Coverage/ }).textContent).toBe(tab);
+    const said = [screen.queryByText(/^Clearance observes more scopes than the \d+ listed here\. What happened in the others is not on this page\.$/), screen.queryByText('not every scope is listed')];
+    expect(said.map(Boolean)).toEqual([truncated === true, truncated === true]);
+  });
+
   it('a failed refresh turns a count that was known into "?" even though the older data is kept', async () => {
     jest.useFakeTimers();
     try {

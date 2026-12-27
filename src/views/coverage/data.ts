@@ -47,6 +47,8 @@ export function useOpenExceptionCount(now: number): { count?: number; loading: b
   const gates = gateRows(gateItems, Object.values(reads).flatMap(r => r.items), reads).filter(r => r.kindResolvable && !r.resolution);
   if (scopes.failure) return { loading: false, failed: true };
   if (scopes.data === undefined) return { loading: true };
+  // What happened in a scope that is not in the list cannot be counted.
+  if (scopes.data.truncated === true) return { loading: false, failed: true };
   // Any read whose latest try failed makes the count unknown, even when older data is retained: that data may be stale.
   // So does a list of exceptions that was cut, or not read to its end.
   // So does an exception with no resolution found in a list that was cut before it reached the exception.

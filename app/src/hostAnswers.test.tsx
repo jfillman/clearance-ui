@@ -60,11 +60,17 @@ describe('/scopes', () => {
   it('is the names of the last 30 days, asked from a whole hour so that the API can cache the answer', async () => {
     const now = jest.spyOn(Date, 'now').mockReturnValue(NOW);
     const s = shell();
-    await expect(s.transport.get('/scopes')).resolves.toEqual({ scopes: ['acct-1', 'acct-2'], source: 'coverage' });
+    await expect(s.transport.get('/scopes')).resolves.toEqual({ scopes: ['acct-1', 'acct-2'], source: 'coverage', truncated: false });
     now.mockRestore();
     expect(s.asked).toEqual([`/api/read/v1/coverage?names=only&from=${encodeURIComponent('2026-10-14T19:00:00.000Z')}`]);
     expect(scopesFrom(NOW + 60_000)).toBe(scopesFrom(NOW));
     expect(scopesFrom(NOW + 3_600_000)).not.toBe(scopesFrom(NOW));
+  });
+
+  it.each([[{}, undefined], [{ truncated: false }, false], [{ truncated: true }, true]])('passes on whether the API cut the list: %j', async (said, want) => {
+    const answer = await shell({ '/v1/coverage': { status: 200, body: { scopes: [{ scope: 'acct-1' }], ...said } } }).transport.get<{ truncated?: boolean }>('/scopes');
+    expect(answer.truncated).toBe(want);
+    expect('truncated' in answer).toBe(want !== undefined);
   });
 
   it('is an empty list only when the API says so', async () => {

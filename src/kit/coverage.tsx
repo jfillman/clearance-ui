@@ -7,6 +7,7 @@ import { useMountedNow } from './now';
 import { InFlight } from './inFlight';
 import { useClearanceRead, type ClearanceRead } from './read';
 import { fontMono, fontScale, tokensForTheme } from './tokens';
+import { scopesCutText } from './scopesCut';
 import type { CoverageHealth, CoverageStatement, ScopeList } from './types';
 import { useCoveragePoll, type CoverageRead } from './coveragePoll';
 import { usePoll } from './usePoll';
@@ -193,8 +194,10 @@ export function CoverageStrip({ only }: { only?: string[] }) {
       </div>
     );
   }
+  const cut = only ? undefined : scopesCutText(scopes.data);
   return (
     <div className={c.strip}>
+      {cut && <Callout tone="warn" role="note">{cut}</Callout>}
       {list.map(s => <ScopeBanner key={s} scope={s} />)}
     </div>
   );

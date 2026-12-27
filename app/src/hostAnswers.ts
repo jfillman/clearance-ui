@@ -19,11 +19,11 @@ export function withHostAnswers(transport: ClearanceTransport, now: () => number
     ...transport,
     async get<T>(...[path, query, opts]: Parameters<ClearanceTransport['get']>): Promise<T> {
       if (path === '/scopes') {
-        const answer = await transport.get<{ scopes?: unknown } | undefined>('/v1/coverage', { names: 'only', from: scopesFrom(now()) }, opts);
+        const answer = await transport.get<{ scopes?: unknown; truncated?: unknown } | undefined>('/v1/coverage', { names: 'only', from: scopesFrom(now()) }, opts);
         const scopes = Array.isArray(answer?.scopes) ? answer.scopes.map(s => s?.scope) : undefined;
         // "No scopes" and "the scopes could not be read" must not look the same.
         if (!scopes?.every(s => typeof s === 'string' && s !== '')) throw new Error('The answer of clearance-api has no list of scopes.');
-        return { scopes, source: 'coverage' } as T;
+        return { scopes, source: 'coverage', ...(typeof answer?.truncated === 'boolean' ? { truncated: answer.truncated } : {}) } as T;
       }
       if (path === '/me') {
         const who = await transport.get<{ admin?: unknown } | undefined>('/v1/whoami', undefined, opts);

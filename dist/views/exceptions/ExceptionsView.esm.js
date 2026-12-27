@@ -643,6 +643,7 @@ function ExceptionsView({ now: nowProp, initialScope, initialOpen, initialWindow
         setSelected(void 0);
         onScope?.(v || void 0);
       } }),
+      scopes.data?.truncated === true && /* @__PURE__ */ jsx(Count, { children: "not every scope is listed" }),
       /* @__PURE__ */ jsx(FilterChips, { label: "Window", options: WINDOWS.map((w) => ({ id: w.id, label: w.label })), value: windowId, onChange: setWindowId }),
       /* @__PURE__ */ jsxs(Count, { children: [
         "since ",

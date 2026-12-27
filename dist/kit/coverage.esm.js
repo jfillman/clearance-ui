@@ -7,6 +7,7 @@ import { useMountedNow } from './now.esm.js';
 import { InFlight } from './inFlight.esm.js';
 import { useClearanceRead } from './read.esm.js';
 import { tokensForTheme, fontScale, fontMono } from './tokens.esm.js';
+import { scopesCutText } from './scopesCut.esm.js';
 import { useCoveragePoll } from './coveragePoll.esm.js';
 import { usePoll } from './usePoll.esm.js';
 
@@ -151,7 +152,11 @@ function CoverageStrip({ only }) {
     if (scopes.loading || !scopes.data) return null;
     return /* @__PURE__ */ jsx("div", { className: c.strip, children: /* @__PURE__ */ jsx(Callout, { tone: "neutral", role: "region", "aria-label": "Coverage", children: "No observed scope is known, so there is no coverage to show. Clearance does not list its scopes yet (set clearance.observeScopes in the meantime)." }) });
   }
-  return /* @__PURE__ */ jsx("div", { className: c.strip, children: list.map((s) => /* @__PURE__ */ jsx(ScopeBanner, { scope: s }, s)) });
+  const cut = only ? void 0 : scopesCutText(scopes.data);
+  return /* @__PURE__ */ jsxs("div", { className: c.strip, children: [
+    cut && /* @__PURE__ */ jsx(Callout, { tone: "warn", role: "note", children: cut }),
+    list.map((s) => /* @__PURE__ */ jsx(ScopeBanner, { scope: s }, s))
+  ] });
 }
 
 export { CoverageBanner, CoverageStrip, healthTone, readDeniedText, statusOf, summarizeCoverage, useCoverage, useScopes };

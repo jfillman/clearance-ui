@@ -780,6 +780,7 @@ export function ExceptionsView({ now: nowProp, initialScope, initialOpen, initia
     <div className={c.page}>
       <FilterBar end={filterEnd}>
         <FilterSelect label="Scope" value={active ?? ''} disabled={!scopes.data?.scopes.length} options={(scopes.data?.scopes ?? []).map(s => ({ value: s, label: s }))} onChange={v => { setScope(v || undefined); setSelected(undefined); onScope?.(v || undefined); }} />
+        {scopes.data?.truncated === true && <Count>not every scope is listed</Count>}
         <FilterChips label="Window" options={WINDOWS.map(w => ({ id: w.id, label: w.label }))} value={windowId} onChange={setWindowId} />
         <Count>since <Time iso={from} /></Count>
         <FilterChips label="Class" options={[{ id: 'all', label: 'All' }, ...classes.map(k => ({ id: k, label: k }))]} value={klass} onChange={setKlass} />
