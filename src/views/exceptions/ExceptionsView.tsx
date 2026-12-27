@@ -780,6 +780,7 @@ export function ExceptionsView({ now: nowProp, initialScope, initialOpen, initia
     <div className={c.page}>
       <FilterBar end={filterEnd}>
         <FilterSelect label="Scope" value={active ?? ''} disabled={!scopes.data?.scopes.length} options={(scopes.data?.scopes ?? []).map(s => ({ value: s, label: s }))} onChange={v => { setScope(v || undefined); setSelected(undefined); onScope?.(v || undefined); }} />
+        {scopes.data?.truncated === true && <Count>not every scope is listed</Count>}
         <FilterChips label="Window" options={WINDOWS.map(w => ({ id: w.id, label: w.label }))} value={windowId} onChange={setWindowId} />
         <Count>since <Time iso={from} /></Count>
         <FilterChips label="Class" options={[{ id: 'all', label: 'All' }, ...classes.map(k => ({ id: k, label: k }))]} value={klass} onChange={setKlass} />
@@ -791,7 +792,7 @@ export function ExceptionsView({ now: nowProp, initialScope, initialOpen, initia
         {search && <TextLink onClick={() => setSearch('')}>Clear</TextLink>}
       </FilterBar>
 
-      {scopes.data && scopes.data.scopes.length === 0 && !scopes.failure && (
+      {scopes.data && scopes.data.scopes.length === 0 && scopes.data.truncated !== true && !scopes.failure && (
         <Hint>No observed scope is known. Clearance does not list its scopes yet; set the <code>clearance.observeScopes</code> setting until it does.</Hint>
       )}
       {readError !== undefined && <TabError error={new Error(readDeniedText(readError))} what="exceptions" />}

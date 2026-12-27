@@ -4,7 +4,7 @@ import { makeStyles } from '@material-ui/core/styles';
 import { relativeTime, whenTitle, shortPrincipal } from '../../kit/format.esm.js';
 import { usePoll } from '../../kit/usePoll.esm.js';
 import { useMountedNow } from '../../kit/now.esm.js';
-import { FilterBar, FilterChips, Count, TabError, Hint, Subtabs, useTableKit, Section, EmptyNote, Tooltip, StatusChip, TextLink } from '../../kit/kit.esm.js';
+import { FilterBar, FilterChips, Count, TabError, Hint, Callout, Subtabs, useTableKit, Section, EmptyNote, Tooltip, StatusChip, TextLink } from '../../kit/kit.esm.js';
 import '../../kit/components.esm.js';
 import '../../kit/FlightLog.esm.js';
 import '../../kit/transport.esm.js';
@@ -15,6 +15,7 @@ import '@material-ui/core/Popper';
 import '../../kit/kitStyles.esm.js';
 import '../../kit/ExpandRow.esm.js';
 import { Time } from '../../kit/Time.esm.js';
+import { scopesCutText } from '../../kit/scopesCut.esm.js';
 import { ExceptionsView, observationRows } from '../exceptions/ExceptionsView.esm.js';
 import { useHealthRecords, OPEN_UNKNOWN_TITLE, fromOf, useCoverageMany } from './data.esm.js';
 import { HealthMatrix } from './HealthMatrix.esm.js';
@@ -146,6 +147,7 @@ function CoverageView({ now: nowProp, tab = "open", onTab, scope, openCount, onS
   const now = useMountedNow(nowProp);
   const scopes = useScopes();
   const list = useMemo(() => scopes.data?.scopes ?? [], [scopes.data]);
+  const cut = scopesCutText(scopes.data);
   const [days, setDays] = useState("14");
   const health = useHealthRecords(api, list, now, Number(days));
   const matrix = useMemo(() => buildHealthMatrix(list, health.data?.byScope ?? {}, now, Number(days), health.data?.meta), [list, health.data, now, days]);
@@ -163,6 +165,7 @@ function CoverageView({ now: nowProp, tab = "open", onTab, scope, openCount, onS
       list.filter((s) => health.data.meta[s]?.error).join(", "),
       ": those rows are shown as not read, not as healthy."
     ] }),
+    cut && /* @__PURE__ */ jsx(Callout, { tone: "warn", role: "note", children: cut }),
     scopes.failure === void 0 && /* @__PURE__ */ jsx(HealthMatrix, { matrix }),
     /* @__PURE__ */ jsx(Subtabs, { label: "Coverage details", tabs: COVERAGE_TABS.map((t) => ({ id: t.id, label: t.label, count: t.id === "open" ? openCount : void 0, countTitle: t.id === "open" && openCount === "?" ? OPEN_UNKNOWN_TITLE : void 0 })), value: active, onChange: (id) => go(id) }),
     active === "open" && /* @__PURE__ */ jsx(

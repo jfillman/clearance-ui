@@ -7,6 +7,12 @@ history (`git log --oneline`, the `release:` commits).
 
 ## [Unreleased]
 
+### Added
+
+- A host can say that its list of scopes is not complete: the optional field `truncated` in the answer of `/scopes`
+  (`ScopeList`). The Coverage page then says so, and the navigation count shows "?". The standalone web app passes on what
+  the Clearance API says. A host that leaves the field out is taken to give the whole list, as before (#50).
+
 ### Changed
 
 - The gate's exceptions are read up to the newest 1000 records of the period, not only the newest 100. When there are more,

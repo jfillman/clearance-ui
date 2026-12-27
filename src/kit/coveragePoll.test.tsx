@@ -442,6 +442,26 @@ describe('coverage banners', () => {
     expect(screen.getByRole('region', { name: 'Coverage of prod' }).getAttribute('data-state')).toBe('loading');
   });
 
+  it.each([undefined, false, true])('a strip of all scopes says that the list is cut only when it is (truncated %s)', async truncated => {
+    const t = createFakeTransport(async ({ path, query }) => (path === '/scopes' ? { scopes: ['a', 'b'], truncated } : statement(String(query?.scope))));
+    const { unmount } = render(<CoverageStrip />, { wrapper: wrap(t) });
+    await flush(0);
+    await flush(0);
+    expect(screen.queryAllByText(/^Clearance observes more scopes than the 2 listed here/)).toHaveLength(truncated ? 1 : 0);
+    unmount();
+    render(<CoverageStrip only={['a']} />, { wrapper: wrap(t) });
+    await flush(0);
+    expect(screen.queryByText(/^Clearance observes more scopes/)).toBeNull();
+  });
+
+  it.each([undefined, true])('a strip with an empty list says that no scope is known only when the list is whole (truncated %s)', async truncated => {
+    render(<CoverageStrip />, { wrapper: wrap(createFakeTransport(async () => ({ scopes: [], truncated }))) });
+    await flush(0);
+    await flush(0);
+    expect(screen.queryAllByText(/^No observed scope is known/)).toHaveLength(truncated ? 0 : 1);
+    expect(screen.queryAllByText(/^Clearance observes more scopes than the 0 listed here/)).toHaveLength(truncated ? 1 : 0);
+  });
+
   it('a strip of three scopes asks for them one after another, and a busy first answer shows as computing, not unavailable', async () => {
     const started: string[] = [];
     const t = createFakeTransport(async ({ path, query }) => {

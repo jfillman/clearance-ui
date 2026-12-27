@@ -593,6 +593,8 @@ interface BulkResolutionRecorded {
 interface ScopeList {
     scopes: string[];
     source: 'coverage' | 'config' | 'none';
+    /** There are more scopes than the list names. Left out, the list is taken to be whole. */
+    truncated?: boolean;
 }
 /** GET /v1/clearance-policy: the deployment gate's policy in force (the part the tier legend reads). */
 interface GatePolicy {

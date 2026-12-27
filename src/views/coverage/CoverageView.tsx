@@ -6,6 +6,7 @@ import {
   EmptyNote,
   FilterBar,
   FilterChips,
+  Callout,
   Hint,
   readDeniedText,
   relativeTime,
@@ -28,6 +29,7 @@ import {
   type Page,
   type StatusTone,
 } from '../../kit';
+import { scopesCutText } from '../../kit/scopesCut';
 import { ExceptionsView, observationRows } from '../exceptions/ExceptionsView';
 import { fromOf, OPEN_UNKNOWN_TITLE, useCoverageMany, useHealthRecords } from './data';
 import { HealthMatrix } from './HealthMatrix';
@@ -200,6 +202,7 @@ export function CoverageView({ now: nowProp, tab = 'open', onTab, scope, openCou
   const now = useMountedNow(nowProp);
   const scopes = useScopes();
   const list = useMemo(() => scopes.data?.scopes ?? [], [scopes.data]);
+  const cut = scopesCutText(scopes.data);
   const [days, setDays] = useState('14');
   const health = useHealthRecords(api, list, now, Number(days));
   const matrix = useMemo(() => buildHealthMatrix(list, health.data?.byScope ?? {}, now, Number(days), health.data?.meta), [list, health.data, now, days]);
@@ -220,6 +223,7 @@ export function CoverageView({ now: nowProp, tab = 'open', onTab, scope, openCou
       {health.data && list.some(s => health.data!.meta[s]?.error) && (
         <Hint>Health could not be read for {list.filter(s => health.data!.meta[s]?.error).join(', ')}: those rows are shown as not read, not as healthy.</Hint>
       )}
+      {cut && <Callout tone="warn" role="note">{cut}</Callout>}
       {scopes.failure === undefined && <HealthMatrix matrix={matrix} />}
       <Subtabs label="Coverage details" tabs={COVERAGE_TABS.map(t => ({ id: t.id, label: t.label, count: t.id === 'open' ? openCount : undefined, countTitle: t.id === 'open' && openCount === '?' ? OPEN_UNKNOWN_TITLE : undefined }))} value={active} onChange={id => go(id)} />
       {active === 'open' && (

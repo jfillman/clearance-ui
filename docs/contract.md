@@ -342,9 +342,12 @@ All paths are clearance-api's, through the transport: `/v1/clearances` (list, `/
 
 Two paths are not clearance-api's: the host's transport answers them itself.
 
-- `/scopes` returns `{ scopes: string[], source: 'coverage' | 'config' | 'none' }` (`ScopeList`): the scopes Coverage
-  lists and polls. If the read fails, Coverage shows a notice in place of its scope list and health matrix: the
-  read-denied notice for a 403, the unreachable notice for a 503, and the error's own message otherwise.
+- `/scopes` returns `{ scopes: string[], source: 'coverage' | 'config' | 'none', truncated?: boolean }` (`ScopeList`):
+  the scopes Coverage lists and polls. Set `truncated: true` when there are more scopes than the list names
+  (`GET /v1/coverage?names=only` says so with a field of the same name). The views then say that the list is not
+  complete, and the open-exception count reads "?". A host that leaves the field out is taken to give the whole
+  list. If the read fails, Coverage shows a notice in place of its scope list and health matrix: the read-denied notice
+  for a 403, the unreachable notice for a 503, and the error's own message otherwise.
 - `/me` returns `{ admin: boolean }`: whether the signed-in person may resolve exceptions. Without it, or with
   `admin: false`, the exceptions view is read only.
 
@@ -375,6 +378,7 @@ These are breaking, for a stable export or for the peers:
 - changing the shape of the host-answered `/scopes` or `/me` responses ([section 2](#2-what-a-host-supplies)).
 
 Widening a union of values the core returns (a new proposer kind, state or reason) is additive, not breaking; the CHANGELOG entry names the new value.
+Adding an optional field, whose absence means what it meant before, is additive.
 
 Each needs a **minor** version bump while the package is 0.x (a major one from 1.0), and an entry under a **Breaking**
 heading in `CHANGELOG.md`. Patch releases never break a stable export. A beta export may change in any minor release; the

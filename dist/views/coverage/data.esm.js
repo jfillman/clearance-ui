@@ -46,6 +46,7 @@ function useOpenExceptionCount(now) {
   const gates = gateRows(gateItems, Object.values(reads).flatMap((r) => r.items), reads).filter((r) => r.kindResolvable && !r.resolution);
   if (scopes.failure) return { loading: false, failed: true };
   if (scopes.data === void 0) return { loading: true };
+  if (scopes.data.truncated === true) return { loading: false, failed: true };
   if (covs.some((c) => c.failure !== void 0) || gate.failure !== void 0 || gate.data?.failed || gate.data?.cut || resScopes.some((s) => reads[s]?.failed) || gates.some((r) => r.gap === "cut")) return { loading: false, failed: true };
   if (covs.some((c) => c.data === void 0) || gate.data === void 0 || gates.some((r) => r.gap === "reading")) return { loading: true };
   const obs = covs.flatMap((c) => observationRows(c.scope, c.data, [], [])).filter((r) => r.kindResolvable && !r.resolution).length;
