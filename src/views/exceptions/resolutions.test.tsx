@@ -351,7 +351,7 @@ const manyOpen = (n: number, scopes: number) => Array.from({ length: n }, (_, i)
 const gateReads = () => calls.filter(u => u.pathname === '/v1/exceptions');
 const shown = () => within(screen.getByRole('region', { name: 'Gate exceptions' })).getByText(/\d+ shown/).textContent;
 
-it('reads 1000 exceptions in 200 scopes to the end: 211 requests at the first read, never more than the limit at once', async () => {
+it('reads 1000 exceptions in 200 scopes to the end: 212 requests for the first read, never more than the limit at once', async () => {
   exceptions = manyOpen(GATE_PAGE_LIMIT * GATE_PAGES, 200);
   held = [];
   await open();
