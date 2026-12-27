@@ -60,7 +60,7 @@ import {
   type StatusTone,
 } from '../../kit';
 import { diffSummary, historyOf, REDACTED } from './diff';
-import { exceptionScope, readGateExceptions, readResolutions, RESOLUTION_PAGE_LIMIT, RESOLUTION_PAGES_PER_SCOPE, windowFrom, type ResolutionReads } from './reads';
+import { exceptionScope, readGateExceptions, RESOLUTION_PAGE_LIMIT, RESOLUTION_PAGES_PER_SCOPE, resolutionWritten, useResolutions, windowFrom, type ResolutionReads } from './reads';
 
 // Exceptions (O-5; clearance docs/clearance-api.md "Observations and the coverage statement"): what Clearance SAW and did
 // not clear, by coverage state and class, with who did it, what changed and how each one ended, newest resolution first.
@@ -120,14 +120,18 @@ export interface Row {
   gap?: Gap;
 }
 
-/** `reading`: not read yet. `unread`: the read failed. `cut`: the list went on past the bound. */
+/** `reading`: not read yet. `unread`: the read failed. `cut`: the list was cut before it reached this record. */
 export type Gap = 'reading' | 'unread' | 'cut';
 
-const gapOf = (reads: ResolutionReads, scope: string): Gap | undefined => {
+/**
+ * Why the resolutions of a record may not all be here. They are read newest first, and a resolution is always newer than
+ * the record it is about: a list that reaches back past the record holds all of its resolutions, also when it was cut.
+ */
+const gapOf = (reads: ResolutionReads, scope: string, seq: number): Gap | undefined => {
   const r = reads[scope];
   if (!r) return 'reading';
   if (r.failed) return 'unread';
-  return r.cut ? 'cut' : undefined;
+  return r.cut && !r.items.some(x => x.seq < seq) ? 'cut' : undefined;
 };
 
 /** Whether a gate exception has no resolution here only because not all of them are here: it is not known to be open. */
@@ -236,7 +240,7 @@ export function gateRows(records: ObservationRecord[], resolutions: ObservationR
         whyNot: notResolvableWhy(kind) ?? (scope === undefined ? NO_SCOPE_WHY : undefined),
         gate: true,
         resolutionScope: scope,
-        gap: scope ? gapOf(reads, scope) : undefined,
+        gap: scope ? gapOf(reads, scope, r.seq) : undefined,
       };
     });
 }
@@ -691,7 +695,7 @@ export function ExceptionsView({ now: nowProp, initialScope, initialOpen, initia
   // written under its destination. Read once both lists have answered, so that no scope is read twice.
   const listed = (scopes.data !== undefined || scopes.failure !== undefined) && (gate.data !== undefined || gate.failure !== undefined);
   const resScopes = listed ? [...new Set([...gateScopes(gate.data?.items ?? []), ...(active ? [active] : [])])].sort() : [];
-  const res = usePoll<ResolutionReads>(`res:${resScopes.join('\n')}`, () => readResolutions(api, resScopes), 60_000);
+  const res = useResolutions(api, resScopes, from);
   const reads = useMemo(() => res.data ?? {}, [res.data]);
   const [notice, setNotice] = useState<string>();
   const [fading, setFading] = useState(false);
@@ -718,7 +722,7 @@ export function ExceptionsView({ now: nowProp, initialScope, initialOpen, initia
   const refresh = () => {
     cov.refresh();
     obs.refresh();
-    res.refresh();
+    resolutionWritten(api);
     gate.refresh();
   };
   const recorded: RecordedHandler = (text, record) => {
@@ -737,14 +741,14 @@ export function ExceptionsView({ now: nowProp, initialScope, initialOpen, initia
     return [...stored, ...justRecorded.filter(r => !seen.has(r.seq))];
   }, [reads, justRecorded]);
   // An observation's state comes with the statement; only its history can be incomplete.
-  const rows = useMemo(() => observationRows(active ?? '', cov.data, obs.data?.items ?? [], resolutions).map(r => ({ ...r, gap: gapOf(reads, r.scope) })), [active, cov.data, obs.data, resolutions, reads]);
+  const rows = useMemo(() => observationRows(active ?? '', cov.data, obs.data?.items ?? [], resolutions).map(r => ({ ...r, gap: gapOf(reads, r.scope, r.seq) })), [active, cov.data, obs.data, resolutions, reads]);
   const gates = useMemo(() => gateRows(gate.data?.items ?? [], resolutions, reads), [gate.data, resolutions, reads]);
   const failedScopes = resScopes.filter(s => reads[s]?.failed);
-  const cutScopes = resScopes.filter(s => reads[s]?.cut);
   const classes = useMemo(() => [...new Set([...rows, ...gates].map(r => r.klass))].sort(), [rows, gates]);
   const keep = (r: Row) => (klass === 'all' || r.klass === klass) && (!open || !r.resolution) && matchesSearch(r, query);
   const shownObs = useMemo(() => sortRows(rows.filter(keep), sort), [rows, sort, klass, open, query]); // eslint-disable-line react-hooks/exhaustive-deps
   const shownGate = useMemo(() => sortRows(gates.filter(keep), sort), [gates, sort, klass, open, query]); // eslint-disable-line react-hooks/exhaustive-deps
+  const cutScopes = [...new Set([...shownObs, ...shownGate].filter(r => r.gap === 'cut').map(r => r.resolutionScope ?? r.scope))].sort();
   // A new filter, sort, scope or window starts again at page one (the tables remount on this key).
   const tableKey = `${active}|${windowId}|${klass}|${open}|${sort}|${query}`;
   // The selection is of what is on screen: a new filter, scope or window starts it again.

@@ -13,8 +13,11 @@ history (`git log --oneline`, the `release:` commits).
   navigation count for those of its gate exceptions, not of every observed scope; at most 6 requests at once (#50).
 - When the resolutions of a scope cannot be read, a gate exception with none found there says "resolution unknown", the bulk
   review names it, and the navigation count shows "?". The other scopes are shown as usual.
-- The resolutions of a scope are read past the first 200, up to the newest 2000. When there are more, the page says that the
-  list was cut, and an exception with none found in it says "resolution unknown".
+- The resolutions of a scope are read for the period shown, and past the first 200, up to the newest 2000. When there are
+  more, an exception older than all that were read says "resolution unknown", and the page says that the list was cut. For
+  a newer one nothing was missed, so its state and the navigation count stay known.
+- A request for resolutions that fails in passing is tried again, twice. After a resolution is recorded, the navigation count
+  is read again at once, not up to a minute later.
 
 ### Fixed
 

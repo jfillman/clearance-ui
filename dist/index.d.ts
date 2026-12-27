@@ -1625,7 +1625,7 @@ interface Row {
     /** Why the resolutions of this row's scope are not all here. */
     gap?: Gap;
 }
-/** `reading`: not read yet. `unread`: the read failed. `cut`: the list went on past the bound. */
+/** `reading`: not read yet. `unread`: the read failed. `cut`: the list was cut before it reached this record. */
 type Gap = 'reading' | 'unread' | 'cut';
 type ResolveRenderer = (row: Row, onDone: (text: string, record?: ObservationRecord) => void) => ReactNode;
 declare function ExceptionsView({ now: nowProp, initialScope, initialOpen, initialWindow, renderResolve, onScope }: {

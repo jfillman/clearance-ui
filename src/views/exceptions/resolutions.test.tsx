@@ -1,8 +1,8 @@
-import { act, fireEvent, render, screen, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { ClearanceTransportProvider, createFetchTransport } from '../../kit';
 import { useOpenExceptionCount } from '../coverage/data';
 import { ExceptionsView } from './ExceptionsView';
-import { RESOLUTION_CONCURRENCY, RESOLUTION_PAGE_LIMIT, RESOLUTION_PAGES_PER_SCOPE } from './reads';
+import { RESOLUTION_CONCURRENCY, RESOLUTION_PAGE_LIMIT, RESOLUTION_PAGES_PER_SCOPE, RESOLUTION_RETRY_MS } from './reads';
 
 // Which resolutions the list and the open-exception count read, and what they say when they cannot (#50).
 
@@ -16,13 +16,22 @@ let resolutions: Record<string, unknown[]>;
 const calls: URL[] = [];
 /** Scopes whose resolutions cannot be read: from the first page, or from the second. */
 let refused: Record<string, 'first' | 'later'>;
+/** How many of the next reads of resolutions fail in passing (503). */
+let faults: number;
 /** When set, each read of resolutions waits here until the test lets it go. */
 let held: Array<() => void> | undefined;
 let running = 0;
 let mostRunning = 0;
-const fetchMock = async (url: string) => {
+const fetchMock = async (url: string, init?: { method?: string; body?: string }) => {
   const u = new URL(url, 'http://be');
   calls.push(u);
+  const written = init?.method === 'POST' && /^\/v1\/observations\/(\d+)\/resolution$/.exec(u.pathname);
+  if (written) {
+    const about = Number(written[1]);
+    const record = resolution(200_000, about, JSON.parse(init!.body!).state);
+    resolutions = { ...resolutions, workload: [record, ...(resolutions.workload ?? [])] };
+    return { ok: true, status: 200, json: async () => ({ seq: record.seq, about, scope: 'workload', state: record.resolution.state, cause: null, note: null }) };
+  }
   const j = (status: number, body: unknown) => ({ ok: status < 300, status, json: async () => body });
   if (u.pathname === '/scopes') return j(200, { scopes: observed, source: 'config' });
   if (u.pathname === '/me') return j(200, { person: 'user:dana', admin: true });
@@ -30,9 +39,14 @@ const fetchMock = async (url: string) => {
   if (u.pathname === '/v1/exceptions') return j(200, { items: exceptions, next: null });
   if (u.pathname === '/v1/observations' && u.searchParams.get('kind') === 'resolution') {
     const scope = u.searchParams.get('scope')!;
-    const all = (resolutions[scope] ?? []) as Array<{ seq: number }>;
+    const since = u.searchParams.get('since')!;
+    const all = ((resolutions[scope] ?? []) as Array<{ seq: number; ts: string }>).filter(x => Date.parse(x.ts) >= Date.parse(since));
     const after = u.searchParams.get('after');
     if (refused[scope] === 'first' || (refused[scope] === 'later' && after)) return j(403, { error: 'no' });
+    if (faults > 0) {
+      faults -= 1;
+      return j(503, { error: 'busy' });
+    }
     if (held) {
       running += 1;
       mostRunning = Math.max(mostRunning, running);
@@ -55,6 +69,7 @@ beforeEach(() => {
   calls.length = 0;
   refused = {};
   held = undefined;
+  faults = 0;
   running = 0;
   mostRunning = 0;
 });
@@ -65,14 +80,15 @@ function Count() {
   return null;
 }
 
-const open = async () => {
+/** As the Coverage page shows them: the count and the list read the same window. */
+const open = async (initialWindow: '24h' | '7d' = '7d') => {
   // A transport per test: reads are shared per transport.
   const transport = createFetchTransport({ fetch: fetchMock as any, url: p => p });
   await act(async () => {
     render(
       <ClearanceTransportProvider transport={transport}>
         <Count />
-        <ExceptionsView now={NOW} />
+        <ExceptionsView now={NOW} initialWindow={initialWindow} />
       </ClearanceTransportProvider>,
     );
   });
@@ -129,7 +145,7 @@ it('keeps an exception with no scope open and counted, but does not let it be pi
 });
 
 it('gives the real start of the chosen window, a whole hour', async () => {
-  await open();
+  await open('24h');
   const start = () => screen.getByRole('group', { name: 'Window' }).parentElement!.parentElement!.querySelector('time')!.getAttribute('datetime');
   expect(start()).toBe('2026-11-11T12:00:00.000Z');
   await act(async () => {
@@ -209,6 +225,104 @@ it('says that a list past the bound was cut, and calls an exception with none fo
   expect(readsOf('workload')).toHaveLength(RESOLUTION_PAGES_PER_SCOPE + 1);
   expect(readsOf('workload').map(u => u.searchParams.get('limit')).filter(l => l === '1')).toHaveLength(1);
   expect(count).toEqual({ loading: false, failed: true });
+});
+
+it('knows that an exception newer than the oldest resolution read is open, although the list was cut', async () => {
+  exceptions = [inCluster(99_000, 'open', 'workload'), inCluster(99_500, 'resolved', 'workload')];
+  resolutions = { workload: [resolution(200_000, 99_500), ...others(BOUND)] };
+  await open();
+  expect(gateRow('open').textContent).toContain('none recorded');
+  expect(gateRow('resolved').textContent).toContain('ratified');
+  expect(screen.queryByRole('alert')).toBeNull();
+  expect(count).toEqual({ count: 1, loading: false });
+});
+
+it('warns of a cut list only while a row shown is affected', async () => {
+  exceptions = [inCluster(700, 'old-app', 'workload'), inCluster(99_500, 'new-app', 'workload')];
+  resolutions = { workload: others(BOUND + 1) };
+  await open();
+  expect(screen.getByRole('alert').textContent).toContain('was cut');
+  fireEvent.change(screen.getByLabelText('Search exceptions'), { target: { value: 'new-app' } });
+  await waitFor(() => expect(screen.queryByRole('alert')).toBeNull());
+  expect(gateRow('new-app').textContent).toContain('none recorded');
+});
+
+it('reads resolutions from the same start as the exceptions, and does not call an older exception open while a longer window is read', async () => {
+  exceptions = [{ ...inCluster(700, 'older', 'workload'), ts: '2026-11-09T08:00:00Z' }];
+  resolutions = { workload: [{ ...resolution(900, 700), ts: '2026-11-09T09:00:00Z' }] };
+  await open('24h');
+  const start = (path: string, kind?: string) => new Set(calls.filter(u => u.pathname === path && (!kind || u.searchParams.get('kind') === kind)).map(u => u.searchParams.get('since')));
+  expect(start('/v1/observations', 'resolution')).toEqual(start('/v1/exceptions'));
+  held = [];
+  await act(async () => {
+    fireEvent.click(within(screen.getByRole('group', { name: 'Window' })).getByText('30 days'));
+  });
+  expect(gateRow('older').textContent).toContain('reading resolutions');
+  await act(async () => {
+    held!.splice(0).forEach(go => go());
+  });
+  expect(gateRow('older').textContent).toContain('ratified');
+});
+
+it('tries a read that failed in passing again, and gives up after the last try', async () => {
+  jest.useFakeTimers();
+  try {
+    exceptions = [inCluster(700, 'app', 'workload')];
+    resolutions = { workload: [resolution(900, 700)] };
+    observed = ['workload'];
+    faults = RESOLUTION_RETRY_MS.length;
+    await open();
+    expect(gateRow('app').textContent).toContain('reading resolutions');
+    const wait = RESOLUTION_RETRY_MS.reduce((a, ms) => a + ms, 0);
+    await act(async () => {
+      await jest.advanceTimersByTimeAsync(wait);
+    });
+    expect(gateRow('app').textContent).toContain('ratified');
+    expect(count.count).toBe(0);
+    faults = RESOLUTION_RETRY_MS.length + 1;
+    await act(async () => {
+      await jest.advanceTimersByTimeAsync(60_000 + wait);
+    });
+    expect(faults).toBe(0);
+    expect(screen.getByRole('alert').textContent).toContain('Could not read all the resolutions of workload.');
+    expect(count.failed).toBe(true);
+  } finally {
+    jest.useRealTimers();
+  }
+});
+
+it('reads again after a resolution is written, for the count too, and does not join a read from before it', async () => {
+  jest.useFakeTimers();
+  try {
+    exceptions = [inCluster(700, 'app', 'workload')];
+    observed = ['workload'];
+    await open();
+    expect(count.count).toBe(1);
+    // The next minute's read is out, with the answer from before the write, when the resolution is recorded.
+    const stale = resolutions;
+    held = [];
+    await act(async () => {
+      await jest.advanceTimersByTimeAsync(60_000);
+    });
+    const before = held;
+    expect(before.length).toBeGreaterThan(0);
+    expect(resolutions).toBe(stale);
+    held = undefined;
+    fireEvent.click(gateRow('app'));
+    fireEvent.click(screen.getByText('Review resolution…'));
+    await act(async () => {
+      fireEvent.click(screen.getByText('Record resolution'));
+    });
+    await act(async () => {});
+    expect(count).toEqual({ count: 0, loading: false });
+    await act(async () => {
+      before.forEach(go => go());
+    });
+    expect(gateRow('app').textContent).toContain('ratified');
+    expect(count).toEqual({ count: 0, loading: false });
+  } finally {
+    jest.useRealTimers();
+  }
 });
 
 it('counts a cut list as known when every exception has a resolution in what was read', async () => {

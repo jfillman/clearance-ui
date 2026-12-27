@@ -19,7 +19,7 @@ import '../../kit/kitStyles.esm.js';
 import { ExpandRow } from '../../kit/ExpandRow.esm.js';
 import { Time } from '../../kit/Time.esm.js';
 import { historyOf, diffSummary, REDACTED } from './diff.esm.js';
-import { windowFrom, RESOLUTION_PAGE_LIMIT, RESOLUTION_PAGES_PER_SCOPE, readGateExceptions, readResolutions, exceptionScope } from './reads.esm.js';
+import { windowFrom, useResolutions, RESOLUTION_PAGE_LIMIT, RESOLUTION_PAGES_PER_SCOPE, readGateExceptions, exceptionScope, resolutionWritten } from './reads.esm.js';
 
 const DAY = 864e5;
 const WINDOWS = [
@@ -41,11 +41,11 @@ const COVERAGE_TONE = {
   unassessed: "neutral"
 };
 const RESOLUTION_TONE = { reverted: "ok", ratified: "ok", "still-live": "warn", "declared-break-glass": "warn" };
-const gapOf = (reads, scope) => {
+const gapOf = (reads, scope, seq) => {
   const r = reads[scope];
   if (!r) return "reading";
   if (r.failed) return "unread";
-  return r.cut ? "cut" : void 0;
+  return r.cut && !r.items.some((x) => x.seq < seq) ? "cut" : void 0;
 };
 const resolutionUnknown = (r) => r.gate && !r.resolution && !!r.gap;
 const unknownWords = (gap) => gap === "reading" ? "reading resolutions" : "resolution unknown";
@@ -137,7 +137,7 @@ function gateRows(records, resolutions, reads) {
       whyNot: notResolvableWhy(kind) ?? (scope === void 0 ? NO_SCOPE_WHY : void 0),
       gate: true,
       resolutionScope: scope,
-      gap: scope ? gapOf(reads, scope) : void 0
+      gap: scope ? gapOf(reads, scope, r.seq) : void 0
     };
   });
 }
@@ -564,7 +564,7 @@ function ExceptionsView({ now: nowProp, initialScope, initialOpen, initialWindow
   const gate = usePoll(`gate:${from}`, () => readGateExceptions(api, from), 6e4);
   const listed = (scopes.data !== void 0 || scopes.failure !== void 0) && (gate.data !== void 0 || gate.failure !== void 0);
   const resScopes = listed ? [.../* @__PURE__ */ new Set([...gateScopes(gate.data?.items ?? []), ...active ? [active] : []])].sort() : [];
-  const res = usePoll(`res:${resScopes.join("\n")}`, () => readResolutions(api, resScopes), 6e4);
+  const res = useResolutions(api, resScopes, from);
   const reads = useMemo(() => res.data ?? {}, [res.data]);
   const [notice, setNotice] = useState();
   const [fading, setFading] = useState(false);
@@ -588,7 +588,7 @@ function ExceptionsView({ now: nowProp, initialScope, initialOpen, initialWindow
   const refresh = () => {
     cov.refresh();
     obs.refresh();
-    res.refresh();
+    resolutionWritten(api);
     gate.refresh();
   };
   const recorded = (text, record) => {
@@ -605,14 +605,14 @@ function ExceptionsView({ now: nowProp, initialScope, initialOpen, initialWindow
     const seen = new Set(stored.map((r) => r.seq));
     return [...stored, ...justRecorded.filter((r) => !seen.has(r.seq))];
   }, [reads, justRecorded]);
-  const rows = useMemo(() => observationRows(active ?? "", cov.data, obs.data?.items ?? [], resolutions).map((r) => ({ ...r, gap: gapOf(reads, r.scope) })), [active, cov.data, obs.data, resolutions, reads]);
+  const rows = useMemo(() => observationRows(active ?? "", cov.data, obs.data?.items ?? [], resolutions).map((r) => ({ ...r, gap: gapOf(reads, r.scope, r.seq) })), [active, cov.data, obs.data, resolutions, reads]);
   const gates = useMemo(() => gateRows(gate.data?.items ?? [], resolutions, reads), [gate.data, resolutions, reads]);
   const failedScopes = resScopes.filter((s) => reads[s]?.failed);
-  const cutScopes = resScopes.filter((s) => reads[s]?.cut);
   const classes = useMemo(() => [...new Set([...rows, ...gates].map((r) => r.klass))].sort(), [rows, gates]);
   const keep = (r) => (klass === "all" || r.klass === klass) && (!open || !r.resolution) && matchesSearch(r, query);
   const shownObs = useMemo(() => sortRows(rows.filter(keep), sort), [rows, sort, klass, open, query]);
   const shownGate = useMemo(() => sortRows(gates.filter(keep), sort), [gates, sort, klass, open, query]);
+  const cutScopes = [...new Set([...shownObs, ...shownGate].filter((r) => r.gap === "cut").map((r) => r.resolutionScope ?? r.scope))].sort();
   const tableKey = `${active}|${windowId}|${klass}|${open}|${sort}|${query}`;
   useEffect(() => setPicked(/* @__PURE__ */ new Set()), [tableKey]);
   const admin = !!me.data?.admin;

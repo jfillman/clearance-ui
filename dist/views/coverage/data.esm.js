@@ -14,7 +14,7 @@ import '@material-ui/core/Popper';
 import '../../kit/kitStyles.esm.js';
 import '../../kit/ExpandRow.esm.js';
 import { gateScopes, gateRows, observationRows } from '../exceptions/ExceptionsView.esm.js';
-import { windowFrom, readGateExceptions, readResolutions } from '../exceptions/reads.esm.js';
+import { useResolutions, windowFrom, readGateExceptions } from '../exceptions/reads.esm.js';
 import { windowStart } from './healthModel.esm.js';
 
 const DAY_MS = 864e5;
@@ -41,7 +41,7 @@ function useOpenExceptionCount(now) {
   const gate = usePoll(`gate:${from}`, () => readGateExceptions(api, from), 6e4);
   const gateItems = gate.data?.items ?? [];
   const resScopes = gateScopes(gateItems, true);
-  const res = usePoll(`count-res:${resScopes.join("\n")}`, () => readResolutions(api, resScopes), 6e4);
+  const res = useResolutions(api, resScopes, from);
   const reads = res.data ?? {};
   const gates = gateRows(gateItems, Object.values(reads).flatMap((r) => r.items), reads).filter((r) => r.kindResolvable && !r.resolution);
   if (scopes.failure) return { loading: false, failed: true };

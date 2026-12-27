@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { coveragePollerFor, useClearanceRead, usePoll, useScopes, type ClearanceRead, type CoverageSnapshot, type ObservationRecord, type Page, type Polled } from '../../kit';
 import { gateRows, gateScopes, observationRows } from '../exceptions/ExceptionsView';
-import { readGateExceptions, readResolutions, windowFrom, type ResolutionReads } from '../exceptions/reads';
+import { readGateExceptions, useResolutions, windowFrom } from '../exceptions/reads';
 import { windowStart, type MatrixRow } from './healthModel';
 
 // Coverage's reads. Every one is a GET through the host's transport; the coverage statements ride the shared poller (one
@@ -42,13 +42,13 @@ export function useOpenExceptionCount(now: number): { count?: number; loading: b
   const gate = usePoll<Page<ObservationRecord>>(`gate:${from}`, () => readGateExceptions(api, from), 60_000);
   const gateItems = gate.data?.items ?? [];
   const resScopes = gateScopes(gateItems, true);
-  const res = usePoll<ResolutionReads>(`count-res:${resScopes.join('\n')}`, () => readResolutions(api, resScopes), 60_000);
+  const res = useResolutions(api, resScopes, from);
   const reads = res.data ?? {};
   const gates = gateRows(gateItems, Object.values(reads).flatMap(r => r.items), reads).filter(r => r.kindResolvable && !r.resolution);
   if (scopes.failure) return { loading: false, failed: true };
   if (scopes.data === undefined) return { loading: true };
   // Any read whose latest try failed makes the count unknown, even when older data is retained: that data may be stale.
-  // So does an exception with no resolution found in a list that was cut: it is not known to be open.
+  // So does an exception with no resolution found in a list that was cut before it reached the exception.
   if (covs.some(c => c.failure !== undefined) || gate.failure !== undefined || resScopes.some(s => reads[s]?.failed) || gates.some(r => r.gap === 'cut')) return { loading: false, failed: true };
   if (covs.some(c => c.data === undefined) || gate.data === undefined || gates.some(r => r.gap === 'reading')) return { loading: true };
   const obs = covs.flatMap(c => observationRows(c.scope, c.data, [], [])).filter(r => r.kindResolvable && !r.resolution).length;
