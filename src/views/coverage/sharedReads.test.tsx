@@ -15,6 +15,7 @@ const fetchMock = async (url: string) => {
   if (url === '/scopes') return j({ scopes: ['acct-1'], source: 'config' });
   if (url === '/me') return j({ person: 'user:dana', admin: false });
   if (url.startsWith('/v1/coverage')) return j({ scope: 'acct-1', state: 'healthy', seen_not_cleared: { items: [] }, could_not_see: { segments: [], audit_gaps: [] }, health: { sources: [] }, source_integrity: { unverified: 0 }, cleared_and_verified: { count: 0 } });
+  if (url.startsWith('/v1/exceptions')) return j({ items: [{ seq: 7, ts: '2026-11-12T08:00:00Z', tool: 'deploy.exception', destination: { cluster: 'acct-1' }, exception: { kind: 'drift' } }], next: null });
   return j({ items: [], next: null });
 };
 const transport = createFetchTransport({ fetch: fetchMock as any, url: p => p });
@@ -34,7 +35,7 @@ it('starts a window on a whole step: never shorter than asked, and the same for 
   expect(fromOf(NOW + 12)).toBe(fromOf(NOW));
 });
 
-it('asks once for a scope\'s coverage statement and once for the exceptions, however many callers', async () => {
+it('asks once for a scope\'s coverage statement, for the exceptions and for a scope\'s resolutions, however many callers', async () => {
   await act(async () => {
     render(
       <ClearanceTransportProvider transport={transport}>
@@ -47,4 +48,5 @@ it('asks once for a scope\'s coverage statement and once for the exceptions, how
   await act(async () => {});
   expect(calls.filter(c => c.startsWith('/v1/coverage?'))).toHaveLength(1);
   expect(calls.filter(c => c.startsWith('/v1/exceptions?'))).toHaveLength(1);
+  expect(calls.filter(c => c.includes('kind=resolution'))).toHaveLength(1);
 });

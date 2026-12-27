@@ -84,7 +84,21 @@ export interface ScopeResolutions {
 
 export type ResolutionReads = Record<string, ScopeResolutions>;
 
-async function readScope(api: ClearanceRead, scope: string): Promise<ScopeResolutions> {
+const scopesInFlight = new WeakMap<ClearanceRead, Map<string, Promise<ScopeResolutions>>>();
+
+/** Callers that ask for a scope while its read is out share it, as the exceptions do. */
+function readScope(api: ClearanceRead, scope: string): Promise<ScopeResolutions> {
+  const reads = scopesInFlight.get(api) ?? new Map<string, Promise<ScopeResolutions>>();
+  scopesInFlight.set(api, reads);
+  let out = reads.get(scope);
+  if (!out) {
+    out = readPages(api, scope).finally(() => reads.delete(scope));
+    reads.set(scope, out);
+  }
+  return out;
+}
+
+async function readPages(api: ClearanceRead, scope: string): Promise<ScopeResolutions> {
   const items: ObservationRecord[] = [];
   let after: Page<ObservationRecord>['next'] | undefined;
   const page = (limit: number) => {

@@ -26,9 +26,9 @@ history (`git log --oneline`, the `release:` commits).
   hour and can be up to one hour longer than its name.
 - Named limits no longer says "no health record inside its interval" for a feed that is healthy now. It says that the feed is
   healthy now, and that it was not seen (or was degraded) for part of the window (#52).
-- A page asks for each scope's coverage statement once, and for the exceptions once. The navigation count, the page and the
-  list each took their own start of the window, some milliseconds apart, so they asked three times (#50). A window now
-  starts on a whole hour, so it can be up to one hour longer than its name says.
+- A page asks once for each scope's coverage statement, for the exceptions and for each scope's resolutions. The navigation
+  count, the page and the list each took their own start of the window, some milliseconds apart, so they asked three times
+  (#50). A window now starts on a whole hour, so it can be up to one hour longer than its name says.
 
 ## [0.6.1] - 2026-12-26
 

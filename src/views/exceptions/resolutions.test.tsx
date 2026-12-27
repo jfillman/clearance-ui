@@ -101,7 +101,7 @@ it('asks only for the active scope and the scopes of the gate exceptions, and fo
   const asked = calls.filter(u => u.searchParams.get('kind') === 'resolution').map(u => u.searchParams.get('scope'));
   expect([...new Set(asked)].sort()).toEqual(['acct-1', 'workload']);
   expect(readsOf('acct-1')).toHaveLength(1); // the list
-  expect(readsOf('workload')).toHaveLength(2); // the list and the count
+  expect(readsOf('workload')).toHaveLength(1); // the list and the count share one
   expect(count.count).toBe(3);
 });
 
@@ -172,7 +172,7 @@ it('follows next past one page', async () => {
   await open();
   expect(gateRow('old').textContent).toContain('ratified');
   expect(gateRow('open').textContent).toContain('none recorded');
-  expect(readsOf('workload').map(u => u.searchParams.get('after')).filter(Boolean)).toEqual(['99801', '99801']);
+  expect(readsOf('workload').map(u => u.searchParams.get('after')).filter(Boolean)).toEqual(['99801']);
   expect(count.count).toBe(1);
 });
 
@@ -195,7 +195,7 @@ it('reads a list that ends at the bound as whole', async () => {
   expect(gateRow('oldest').textContent).toContain('ratified');
   expect(gateRow('open').textContent).toContain('none recorded');
   expect(screen.queryByRole('alert')).toBeNull();
-  expect(readsOf('workload')).toHaveLength(2 * (RESOLUTION_PAGES_PER_SCOPE + 1));
+  expect(readsOf('workload')).toHaveLength(RESOLUTION_PAGES_PER_SCOPE + 1);
   expect(count.count).toBe(1);
 });
 
@@ -206,8 +206,8 @@ it('says that a list past the bound was cut, and calls an exception with none fo
   expect(gateRow('newest').textContent).toContain('ratified');
   expect(gateRow('beyond').textContent).toContain('resolution unknown');
   expect(screen.getByRole('alert').textContent).toContain(`The list of resolutions of workload was cut at the newest ${BOUND}.`);
-  expect(readsOf('workload')).toHaveLength(2 * (RESOLUTION_PAGES_PER_SCOPE + 1));
-  expect(readsOf('workload').map(u => u.searchParams.get('limit')).filter(l => l === '1')).toHaveLength(2);
+  expect(readsOf('workload')).toHaveLength(RESOLUTION_PAGES_PER_SCOPE + 1);
+  expect(readsOf('workload').map(u => u.searchParams.get('limit')).filter(l => l === '1')).toHaveLength(1);
   expect(count).toEqual({ loading: false, failed: true });
 });
 
@@ -230,6 +230,6 @@ it('runs no more than the limit of resolution reads at once, for the list and th
     });
   }
   expect(mostRunning).toBe(RESOLUTION_CONCURRENCY);
-  expect(calls.filter(u => u.searchParams.get('kind') === 'resolution')).toHaveLength(41); // 21 for the list, 20 for the count
+  expect(calls.filter(u => u.searchParams.get('kind') === 'resolution')).toHaveLength(21); // 20 that the list and the count share, and the active scope
   expect(count.count).toBe(20);
 });

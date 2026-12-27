@@ -44,7 +44,18 @@ async function inSlot(api, run) {
     else slots.running -= 1;
   }
 }
-async function readScope(api, scope) {
+const scopesInFlight = /* @__PURE__ */ new WeakMap();
+function readScope(api, scope) {
+  const reads = scopesInFlight.get(api) ?? /* @__PURE__ */ new Map();
+  scopesInFlight.set(api, reads);
+  let out = reads.get(scope);
+  if (!out) {
+    out = readPages(api, scope).finally(() => reads.delete(scope));
+    reads.set(scope, out);
+  }
+  return out;
+}
+async function readPages(api, scope) {
   const items = [];
   let after;
   const page = (limit) => {
