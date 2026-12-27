@@ -2,7 +2,7 @@ import { act, fireEvent, render, screen, waitFor, within } from '@testing-librar
 import { ClearanceTransportProvider, createFetchTransport } from '../../kit';
 import { useOpenExceptionCount } from '../coverage/data';
 import { ExceptionsView } from './ExceptionsView';
-import { RESOLUTION_CONCURRENCY, RESOLUTION_PAGE_LIMIT, RESOLUTION_PAGES_PER_SCOPE, RESOLUTION_RETRY_MS } from './reads';
+import { GATE_PAGE_LIMIT, GATE_PAGES, READ_CONCURRENCY, READ_RETRY_MS, RESOLUTION_PAGE_LIMIT, RESOLUTION_PAGES_PER_SCOPE } from './reads';
 
 // Which resolutions the list and the open-exception count read, and what they say when they cannot (#50).
 
@@ -22,6 +22,23 @@ let faults: number;
 let held: Array<() => void> | undefined;
 let running = 0;
 let mostRunning = 0;
+/** Counts the reads that are out, and holds each one while `held` is set. */
+const turn = async () => {
+  running += 1;
+  mostRunning = Math.max(mostRunning, running);
+  await (held ? new Promise<void>(resolve => held!.push(resolve)) : Promise.resolve());
+  running -= 1;
+};
+/** As the core pages: newest first, `after` is the last seq of the page before, and every full page names a next one. */
+const page = (all: Array<{ seq: number }>, u: URL) => {
+  const after = u.searchParams.get('after');
+  const limit = Number(u.searchParams.get('limit'));
+  const items = (after ? all.filter(x => x.seq < Number(after)) : all).slice(0, limit);
+  return { items, next: items.length === limit ? items[items.length - 1].seq : null };
+};
+let exceptionsStatus: number;
+let exceptionsStatusFrom: 'first' | 'later';
+
 const fetchMock = async (url: string, init?: { method?: string; body?: string }) => {
   const u = new URL(url, 'http://be');
   calls.push(u);
@@ -36,7 +53,11 @@ const fetchMock = async (url: string, init?: { method?: string; body?: string })
   if (u.pathname === '/scopes') return j(200, { scopes: observed, source: 'config' });
   if (u.pathname === '/me') return j(200, { person: 'user:dana', admin: true });
   if (u.pathname === '/v1/coverage') return j(200, { scope: u.searchParams.get('scope'), state: 'healthy', seen_not_cleared: { items: [] }, could_not_see: { segments: [], audit_gaps: [] }, health: { sources: [] }, source_integrity: { unverified: 0 }, cleared_and_verified: { count: 0 } });
-  if (u.pathname === '/v1/exceptions') return j(200, { items: exceptions, next: null });
+  if (u.pathname === '/v1/exceptions') {
+    if (exceptionsStatus !== 200 && (exceptionsStatusFrom === 'first' || u.searchParams.get('after'))) return j(exceptionsStatus, { error: 'no' });
+    await turn();
+    return j(200, page(exceptions as Array<{ seq: number }>, u));
+  }
   if (u.pathname === '/v1/observations' && u.searchParams.get('kind') === 'resolution') {
     const scope = u.searchParams.get('scope')!;
     const since = u.searchParams.get('since')!;
@@ -47,17 +68,8 @@ const fetchMock = async (url: string, init?: { method?: string; body?: string })
       faults -= 1;
       return j(503, { error: 'busy' });
     }
-    if (held) {
-      running += 1;
-      mostRunning = Math.max(mostRunning, running);
-      await new Promise<void>(resolve => held!.push(resolve));
-      running -= 1;
-    }
-    // As the core pages: newest first, `after` is the last seq of the page before, and every full page names a next one.
-    const rest = after ? all.filter(r => r.seq < Number(after)) : all;
-    const limit = Number(u.searchParams.get('limit'));
-    const items = rest.slice(0, limit);
-    return j(200, { items, next: items.length === limit ? items[items.length - 1].seq : null });
+    await turn();
+    return j(200, page(all, u));
   }
   return j(200, { items: [], next: null });
 };
@@ -70,6 +82,8 @@ beforeEach(() => {
   refused = {};
   held = undefined;
   faults = 0;
+  exceptionsStatus = 200;
+  exceptionsStatusFrom = 'first';
   running = 0;
   mostRunning = 0;
 });
@@ -270,16 +284,16 @@ it('tries a read that failed in passing again, and gives up after the last try',
     exceptions = [inCluster(700, 'app', 'workload')];
     resolutions = { workload: [resolution(900, 700)] };
     observed = ['workload'];
-    faults = RESOLUTION_RETRY_MS.length;
+    faults = READ_RETRY_MS.length;
     await open();
     expect(gateRow('app').textContent).toContain('reading resolutions');
-    const wait = RESOLUTION_RETRY_MS.reduce((a, ms) => a + ms, 0);
+    const wait = READ_RETRY_MS.reduce((a, ms) => a + ms, 0);
     await act(async () => {
       await jest.advanceTimersByTimeAsync(wait);
     });
     expect(gateRow('app').textContent).toContain('ratified');
     expect(count.count).toBe(0);
-    faults = RESOLUTION_RETRY_MS.length + 1;
+    faults = READ_RETRY_MS.length + 1;
     await act(async () => {
       await jest.advanceTimersByTimeAsync(60_000 + wait);
     });
@@ -332,10 +346,54 @@ it('counts a cut list as known when every exception has a resolution in what was
   expect(count).toEqual({ count: 0, loading: false });
 });
 
+/** `n` open exceptions, newest first, spread over `scopes` clusters. */
+const manyOpen = (n: number, scopes: number) => Array.from({ length: n }, (_, i) => inCluster(50_000 - i, `app-${i}`, `cluster-${i % scopes}`));
+const gateReads = () => calls.filter(u => u.pathname === '/v1/exceptions');
+const shown = () => within(screen.getByRole('region', { name: 'Gate exceptions' })).getByText(/\d+ shown/).textContent;
+
+it('reads 1000 exceptions in 200 scopes to the end: 211 requests at the first read, never more than the limit at once', async () => {
+  exceptions = manyOpen(GATE_PAGE_LIMIT * GATE_PAGES, 200);
+  held = [];
+  await open();
+  while (held.length > 0) {
+    await act(async () => {
+      held!.splice(0).forEach(go => go());
+    });
+  }
+  expect(shown()).toBe('1000 shown');
+  expect(count).toEqual({ count: 1000, loading: false });
+  expect(screen.queryByRole('alert')).toBeNull();
+  // 10 pages and the one that finds the end, shared by the list and the count; then each scope once, and the active one.
+  expect(gateReads()).toHaveLength(GATE_PAGES + 1);
+  expect(calls.filter(u => u.searchParams.get('kind') === 'resolution')).toHaveLength(200 + 1);
+  expect(mostRunning).toBe(READ_CONCURRENCY);
+});
+
+it('says that there may be more exceptions past the bound, and gives no count', async () => {
+  exceptions = manyOpen(GATE_PAGE_LIMIT * GATE_PAGES + 1, 1);
+  await open();
+  expect(shown()).toBe('1000 shown');
+  expect(screen.getByRole('alert').textContent).toContain('Only the newest 1000 gate exceptions of this period were read. There may be more. Choose a shorter period to see all of it.');
+  expect(count).toEqual({ loading: false, failed: true });
+});
+
+it.each([['first', '0 shown'], ['later', '100 shown']] as const)('says that exceptions could not be read when the %s page fails, and gives no count', async (from, rows) => {
+  exceptions = manyOpen(GATE_PAGE_LIMIT + 1, 1);
+  exceptionsStatus = 500;
+  exceptionsStatusFrom = from;
+  await open();
+  expect(shown()).toBe(rows);
+  expect(screen.getByRole('alert').textContent).toContain('Could not read all the gate exceptions of this period.');
+  expect(count).toEqual({ loading: false, failed: true });
+});
+
 it('runs no more than the limit of resolution reads at once, for the list and the count together', async () => {
   exceptions = Array.from({ length: 20 }, (_, i) => inCluster(700 + i, `app-${i}`, `cluster-${i}`));
   held = [];
   await open();
+  await act(async () => {
+    held!.splice(0).forEach(go => go()); // the exceptions themselves
+  });
   expect(count.loading).toBe(true);
   expect(gateRow('app-0').textContent).toContain('reading resolutions');
   while (held.length > 0) {
@@ -343,7 +401,7 @@ it('runs no more than the limit of resolution reads at once, for the list and th
       held!.splice(0).forEach(go => go());
     });
   }
-  expect(mostRunning).toBe(RESOLUTION_CONCURRENCY);
+  expect(mostRunning).toBe(READ_CONCURRENCY);
   expect(calls.filter(u => u.searchParams.get('kind') === 'resolution')).toHaveLength(21); // 20 that the list and the count share, and the active scope
   expect(count.count).toBe(20);
 });

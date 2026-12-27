@@ -1,5 +1,6 @@
 import { useEffect, useMemo } from 'react';
 import { isTransient, ReadError, usePoll, type ClearanceRead, type ObservationRecord, type Page, type Polled } from '../../kit';
+import { InFlight } from '../../kit/inFlight';
 
 // The reads that the exceptions list and the open-exception count both make.
 
@@ -8,24 +9,6 @@ export const FROM_STEP_MS = 3_600_000;
 
 /** The start of the window of the last `ms`, rounded down: never shorter than asked, at most one step longer. */
 export const windowFrom = (now: number, ms: number): string => new Date(Math.floor((now - ms) / FROM_STEP_MS) * FROM_STEP_MS).toISOString();
-
-const gateInFlight = new WeakMap<ClearanceRead, Map<string, Promise<Page<ObservationRecord>>>>();
-
-/** GET /v1/exceptions since `since`. Callers that ask while the same read is out share it. */
-export function readGateExceptions(api: ClearanceRead, since: string): Promise<Page<ObservationRecord>> {
-  let reads = gateInFlight.get(api);
-  if (!reads) {
-    reads = new Map();
-    gateInFlight.set(api, reads);
-  }
-  let out = reads.get(since);
-  if (!out) {
-    const mine = reads;
-    out = api.get<Page<ObservationRecord>>('/v1/exceptions', { since, limit: 100 }).finally(() => mine.delete(since));
-    mine.set(since, out);
-  }
-  return out;
-}
 
 // A scope is 1 to 256 of the bytes 0x21 to 0x7e. All of them are one byte, so the length counts bytes.
 const SCOPE = /^[\x21-\x7e]{1,256}$/;
@@ -48,16 +31,20 @@ export function exceptionScope(record: unknown): string | undefined {
   return SCOPE.test(scope) ? scope : undefined;
 }
 
-/** Requests for resolutions that run at once, for everything that reads through one transport. */
-export const RESOLUTION_CONCURRENCY = 6;
+/** Requests of these reads that run at once, for everything that reads through one transport. */
+export const READ_CONCURRENCY = 6;
+/** The gate's exceptions in one page. */
+export const GATE_PAGE_LIMIT = 100;
+/** Pages of the gate's exceptions read for one window, newest first; a list that goes on past them is cut. */
+export const GATE_PAGES = 10;
 /** Resolutions in one page. */
 export const RESOLUTION_PAGE_LIMIT = 200;
 /** Pages of resolutions read for one scope, newest first; a list that goes on past them is cut. */
 export const RESOLUTION_PAGES_PER_SCOPE = 10;
 /** The waits before a request that failed in passing is tried again. */
-export const RESOLUTION_RETRY_MS = [1_000, 2_000];
+export const READ_RETRY_MS = [1_000, 2_000];
 /** A server that asks for a longer wait than this is left to the next poll. */
-const RESOLUTION_RETRY_AFTER_MAX_MS = 5_000;
+const READ_RETRY_AFTER_MAX_MS = 5_000;
 
 interface Slots {
   running: number;
@@ -69,7 +56,7 @@ async function inSlot<T>(api: ClearanceRead, run: () => Promise<T>): Promise<T> 
   const slots = slotsOf.get(api) ?? { running: 0, waiting: [] };
   slotsOf.set(api, slots);
   // A waiter is handed the slot of the request that ended, so `running` does not change.
-  if (slots.running >= RESOLUTION_CONCURRENCY) await new Promise<void>(resolve => slots.waiting.push(resolve));
+  if (slots.running >= READ_CONCURRENCY) await new Promise<void>(resolve => slots.waiting.push(resolve));
   else slots.running += 1;
   try {
     return await run();
@@ -87,58 +74,69 @@ async function inSlotWithRetry<T>(api: ClearanceRead, run: () => Promise<T>): Pr
       return await inSlot(api, run);
     } catch (e) {
       const hinted = e instanceof ReadError ? e.retryAfterMs ?? 0 : 0;
-      if (!isTransient(e) || tries >= RESOLUTION_RETRY_MS.length || hinted > RESOLUTION_RETRY_AFTER_MAX_MS) throw e;
-      await new Promise<void>(resolve => { setTimeout(resolve, Math.max(hinted, RESOLUTION_RETRY_MS[tries])); });
+      if (!isTransient(e) || tries >= READ_RETRY_MS.length || hinted > READ_RETRY_AFTER_MAX_MS) throw e;
+      await new Promise<void>(resolve => { setTimeout(resolve, Math.max(hinted, READ_RETRY_MS[tries])); });
     }
   }
 }
 
-export interface ScopeResolutions {
+interface NewestFirst {
   /** What was read, newest first, also when a later page failed or the list was cut. */
   items: ObservationRecord[];
+  failed: boolean;
+  /** The list goes on past the last page that is read. */
+  cut: boolean;
+}
+
+/** Follows `next` for at most `pages` pages. `error` is why a page could not be read. */
+async function readPages(api: ClearanceRead, path: string, params: Record<string, string>, limit: number, pages: number): Promise<NewestFirst & { error?: unknown }> {
+  const items: ObservationRecord[] = [];
+  let after: Page<ObservationRecord>['next'] | undefined;
+  const page = (size: number) => {
+    const query = { ...params, limit: size, ...(after !== undefined && after !== null ? { after } : {}) };
+    return inSlotWithRetry(api, () => api.get<Page<ObservationRecord>>(path, query));
+  };
+  try {
+    for (let i = 0; i < pages; i += 1) {
+      const got = await page(limit);
+      items.push(...got.items);
+      after = got.next;
+      if (after === null || after === undefined || got.items.length === 0) return { items, failed: false, cut: false };
+    }
+    // The core names a next page after every full one, so ask for one record to know whether the list goes on.
+    return { items, failed: false, cut: (await page(1)).items.length > 0 };
+  } catch (error) {
+    return { items, failed: true, cut: false, error };
+  }
+}
+
+export type GateExceptions = NewestFirst;
+
+const gateInFlight = new InFlight<GateExceptions>();
+
+/** GET /v1/exceptions since `since`. It fails only when nothing could be read; a later page that fails is `failed`. */
+export function readGateExceptions(api: ClearanceRead, since: string): Promise<GateExceptions> {
+  return gateInFlight.read(api, since, async () => {
+    const { error, ...got } = await readPages(api, '/v1/exceptions', { since }, GATE_PAGE_LIMIT, GATE_PAGES);
+    if (got.failed && got.items.length === 0) throw error;
+    return got;
+  });
+}
+
+export interface ScopeResolutions extends NewestFirst {
   /** The start of the window that was read. */
   since: string;
-  failed: boolean;
-  cut: boolean;
 }
 
 export type ResolutionReads = Record<string, ScopeResolutions>;
 
-const scopesInFlight = new WeakMap<ClearanceRead, Map<string, Promise<ScopeResolutions>>>();
+const scopesInFlight = new InFlight<ScopeResolutions>();
 
-/** Callers that ask for the same scope and window while the read is out share it, as they do for the exceptions. */
-function readScope(api: ClearanceRead, scope: string, since: string): Promise<ScopeResolutions> {
-  const reads = scopesInFlight.get(api) ?? new Map<string, Promise<ScopeResolutions>>();
-  scopesInFlight.set(api, reads);
-  const key = `${since} ${scope}`;
-  let out = reads.get(key);
-  if (!out) {
-    out = readPages(api, scope, since).finally(() => reads.delete(key));
-    reads.set(key, out);
-  }
-  return out;
-}
-
-async function readPages(api: ClearanceRead, scope: string, since: string): Promise<ScopeResolutions> {
-  const items: ObservationRecord[] = [];
-  let after: Page<ObservationRecord>['next'] | undefined;
-  const page = (limit: number) => {
-    const query = { scope, kind: 'resolution', since, limit, ...(after !== undefined && after !== null ? { after } : {}) };
-    return inSlotWithRetry(api, () => api.get<Page<ObservationRecord>>('/v1/observations', query));
-  };
-  try {
-    for (let i = 0; i < RESOLUTION_PAGES_PER_SCOPE; i += 1) {
-      const got = await page(RESOLUTION_PAGE_LIMIT);
-      items.push(...got.items);
-      after = got.next;
-      if (after === null || after === undefined || got.items.length === 0) return { items, since, failed: false, cut: false };
-    }
-    // The core names a next page after every full one, so ask for one record to know whether the list goes on.
-    return { items, since, failed: false, cut: (await page(1)).items.length > 0 };
-  } catch {
-    return { items, since, failed: true, cut: false };
-  }
-}
+const readScope = (api: ClearanceRead, scope: string, since: string): Promise<ScopeResolutions> =>
+  scopesInFlight.read(api, `${since} ${scope}`, async () => {
+    const { items, failed, cut } = await readPages(api, '/v1/observations', { scope, kind: 'resolution', since }, RESOLUTION_PAGE_LIMIT, RESOLUTION_PAGES_PER_SCOPE);
+    return { items, failed, cut, since };
+  });
 
 /**
  * The resolutions of each scope written since `since`. A resolution is newer than the record it is about, so none is
@@ -152,7 +150,7 @@ const onWritten = new WeakMap<ClearanceRead, Set<() => void>>();
 
 /** Call after a resolution was written: everything that shows resolutions reads again, and joins no read from before. */
 export function resolutionWritten(api: ClearanceRead): void {
-  scopesInFlight.delete(api);
+  scopesInFlight.forget(api);
   onWritten.get(api)?.forEach(refresh => refresh());
 }
 

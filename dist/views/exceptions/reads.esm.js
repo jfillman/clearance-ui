@@ -12,24 +12,10 @@ import '../../kit/Pager.esm.js';
 import '@material-ui/core/Popper';
 import '../../kit/kitStyles.esm.js';
 import '../../kit/ExpandRow.esm.js';
+import { InFlight } from '../../kit/inFlight.esm.js';
 
 const FROM_STEP_MS = 36e5;
 const windowFrom = (now, ms) => new Date(Math.floor((now - ms) / FROM_STEP_MS) * FROM_STEP_MS).toISOString();
-const gateInFlight = /* @__PURE__ */ new WeakMap();
-function readGateExceptions(api, since) {
-  let reads = gateInFlight.get(api);
-  if (!reads) {
-    reads = /* @__PURE__ */ new Map();
-    gateInFlight.set(api, reads);
-  }
-  let out = reads.get(since);
-  if (!out) {
-    const mine = reads;
-    out = api.get("/v1/exceptions", { since, limit: 100 }).finally(() => mine.delete(since));
-    mine.set(since, out);
-  }
-  return out;
-}
 const SCOPE = /^[\x21-\x7e]{1,256}$/;
 function exceptionScope(record) {
   const d = record?.destination;
@@ -42,16 +28,18 @@ function exceptionScope(record) {
   }
   return SCOPE.test(scope) ? scope : void 0;
 }
-const RESOLUTION_CONCURRENCY = 6;
+const READ_CONCURRENCY = 6;
+const GATE_PAGE_LIMIT = 100;
+const GATE_PAGES = 10;
 const RESOLUTION_PAGE_LIMIT = 200;
 const RESOLUTION_PAGES_PER_SCOPE = 10;
-const RESOLUTION_RETRY_MS = [1e3, 2e3];
-const RESOLUTION_RETRY_AFTER_MAX_MS = 5e3;
+const READ_RETRY_MS = [1e3, 2e3];
+const READ_RETRY_AFTER_MAX_MS = 5e3;
 const slotsOf = /* @__PURE__ */ new WeakMap();
 async function inSlot(api, run) {
   const slots = slotsOf.get(api) ?? { running: 0, waiting: [] };
   slotsOf.set(api, slots);
-  if (slots.running >= RESOLUTION_CONCURRENCY) await new Promise((resolve) => slots.waiting.push(resolve));
+  if (slots.running >= READ_CONCURRENCY) await new Promise((resolve) => slots.waiting.push(resolve));
   else slots.running += 1;
   try {
     return await run();
@@ -67,50 +55,51 @@ async function inSlotWithRetry(api, run) {
       return await inSlot(api, run);
     } catch (e) {
       const hinted = e instanceof ReadError ? e.retryAfterMs ?? 0 : 0;
-      if (!isTransient(e) || tries >= RESOLUTION_RETRY_MS.length || hinted > RESOLUTION_RETRY_AFTER_MAX_MS) throw e;
+      if (!isTransient(e) || tries >= READ_RETRY_MS.length || hinted > READ_RETRY_AFTER_MAX_MS) throw e;
       await new Promise((resolve) => {
-        setTimeout(resolve, Math.max(hinted, RESOLUTION_RETRY_MS[tries]));
+        setTimeout(resolve, Math.max(hinted, READ_RETRY_MS[tries]));
       });
     }
   }
 }
-const scopesInFlight = /* @__PURE__ */ new WeakMap();
-function readScope(api, scope, since) {
-  const reads = scopesInFlight.get(api) ?? /* @__PURE__ */ new Map();
-  scopesInFlight.set(api, reads);
-  const key = `${since} ${scope}`;
-  let out = reads.get(key);
-  if (!out) {
-    out = readPages(api, scope, since).finally(() => reads.delete(key));
-    reads.set(key, out);
-  }
-  return out;
-}
-async function readPages(api, scope, since) {
+async function readPages(api, path, params, limit, pages) {
   const items = [];
   let after;
-  const page = (limit) => {
-    const query = { scope, kind: "resolution", since, limit, ...after !== void 0 && after !== null ? { after } : {} };
-    return inSlotWithRetry(api, () => api.get("/v1/observations", query));
+  const page = (size) => {
+    const query = { ...params, limit: size, ...after !== void 0 && after !== null ? { after } : {} };
+    return inSlotWithRetry(api, () => api.get(path, query));
   };
   try {
-    for (let i = 0; i < RESOLUTION_PAGES_PER_SCOPE; i += 1) {
-      const got = await page(RESOLUTION_PAGE_LIMIT);
+    for (let i = 0; i < pages; i += 1) {
+      const got = await page(limit);
       items.push(...got.items);
       after = got.next;
-      if (after === null || after === void 0 || got.items.length === 0) return { items, since, failed: false, cut: false };
+      if (after === null || after === void 0 || got.items.length === 0) return { items, failed: false, cut: false };
     }
-    return { items, since, failed: false, cut: (await page(1)).items.length > 0 };
-  } catch {
-    return { items, since, failed: true, cut: false };
+    return { items, failed: false, cut: (await page(1)).items.length > 0 };
+  } catch (error) {
+    return { items, failed: true, cut: false, error };
   }
 }
+const gateInFlight = new InFlight();
+function readGateExceptions(api, since) {
+  return gateInFlight.read(api, since, async () => {
+    const { error, ...got } = await readPages(api, "/v1/exceptions", { since }, GATE_PAGE_LIMIT, GATE_PAGES);
+    if (got.failed && got.items.length === 0) throw error;
+    return got;
+  });
+}
+const scopesInFlight = new InFlight();
+const readScope = (api, scope, since) => scopesInFlight.read(api, `${since} ${scope}`, async () => {
+  const { items, failed, cut } = await readPages(api, "/v1/observations", { scope, kind: "resolution", since }, RESOLUTION_PAGE_LIMIT, RESOLUTION_PAGES_PER_SCOPE);
+  return { items, failed, cut, since };
+});
 async function readResolutions(api, scopes, since) {
   return Object.fromEntries(await Promise.all(scopes.map(async (scope) => [scope, await readScope(api, scope, since)])));
 }
 const onWritten = /* @__PURE__ */ new WeakMap();
 function resolutionWritten(api) {
-  scopesInFlight.delete(api);
+  scopesInFlight.forget(api);
   onWritten.get(api)?.forEach((refresh) => refresh());
 }
 function useResolutions(api, scopes, since) {
@@ -127,5 +116,5 @@ function useResolutions(api, scopes, since) {
   return { ...polled, data };
 }
 
-export { FROM_STEP_MS, RESOLUTION_CONCURRENCY, RESOLUTION_PAGES_PER_SCOPE, RESOLUTION_PAGE_LIMIT, RESOLUTION_RETRY_MS, exceptionScope, readGateExceptions, readResolutions, resolutionWritten, useResolutions, windowFrom };
+export { FROM_STEP_MS, GATE_PAGES, GATE_PAGE_LIMIT, READ_CONCURRENCY, READ_RETRY_MS, RESOLUTION_PAGES_PER_SCOPE, RESOLUTION_PAGE_LIMIT, exceptionScope, readGateExceptions, readResolutions, resolutionWritten, useResolutions, windowFrom };
 //# sourceMappingURL=reads.esm.js.map

@@ -4,6 +4,7 @@ import { makeStyles } from '@material-ui/core/styles';
 import { relativeTime, whenTitle } from './format.esm.js';
 import { Callout, StatusChip, Tooltip, Count } from './kit.esm.js';
 import { useMountedNow } from './now.esm.js';
+import { InFlight } from './inFlight.esm.js';
 import { useClearanceRead } from './read.esm.js';
 import { tokensForTheme, fontScale, fontMono } from './tokens.esm.js';
 import { useCoveragePoll } from './coveragePoll.esm.js';
@@ -128,9 +129,10 @@ function CoverageBanner({ scope, statement, error, now, busy, retryAt, staleSinc
     }
   );
 }
+const scopesInFlight = new InFlight();
 function useScopes() {
   const api = useClearanceRead();
-  return usePoll("scopes", () => api.get("/scopes"), 0);
+  return usePoll("scopes", () => scopesInFlight.read(api, "scopes", () => api.get("/scopes")), 0);
 }
 function useCoverage(api, scope, from) {
   return useCoveragePoll(api, scope, from);

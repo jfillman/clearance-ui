@@ -60,7 +60,7 @@ import {
   type StatusTone,
 } from '../../kit';
 import { diffSummary, historyOf, REDACTED } from './diff';
-import { exceptionScope, readGateExceptions, RESOLUTION_PAGE_LIMIT, RESOLUTION_PAGES_PER_SCOPE, resolutionWritten, useResolutions, windowFrom, type ResolutionReads } from './reads';
+import { exceptionScope, readGateExceptions, RESOLUTION_PAGE_LIMIT, RESOLUTION_PAGES_PER_SCOPE, resolutionWritten, useResolutions, windowFrom, type GateExceptions, type ResolutionReads } from './reads';
 
 // Exceptions (O-5; clearance docs/clearance-api.md "Observations and the coverage statement"): what Clearance SAW and did
 // not clear, by coverage state and class, with who did it, what changed and how each one ended, newest resolution first.
@@ -690,7 +690,7 @@ export function ExceptionsView({ now: nowProp, initialScope, initialOpen, initia
   const obs = usePoll<Page<ObservationRecord> | undefined>(`obs:${active}:${from}`, async () => (active ? api.get('/v1/observations', { scope: active, kind: 'observation', since: from, limit: 200 }) : undefined), 60_000);
   const [picked, setPicked] = useState<Set<string>>(new Set());
   const [justRecorded, setJustRecorded] = useState<ObservationRecord[]>([]);
-  const gate = usePoll<Page<ObservationRecord>>(`gate:${from}`, () => readGateExceptions(api, from), 60_000);
+  const gate = usePoll<GateExceptions>(`gate:${from}`, () => readGateExceptions(api, from), 60_000);
   // Resolutions of the active scope and of each gate exception's own scope, observed or not: a gate exception's are
   // written under its destination. Read once both lists have answered, so that no scope is read twice.
   const listed = (scopes.data !== undefined || scopes.failure !== undefined) && (gate.data !== undefined || gate.failure !== undefined);
@@ -813,6 +813,16 @@ export function ExceptionsView({ now: nowProp, initialScope, initialOpen, initia
         />
       )}
 
+      {!denied && (gate.failure !== undefined || gate.data?.failed) && (
+        <Callout tone="warn" role="alert">
+          Could not read all the gate exceptions of this period. There may be more than the list shows.
+        </Callout>
+      )}
+      {gate.data?.cut && (
+        <Callout tone="warn" role="alert">
+          Only the newest {gates.length} gate exceptions of this period were read. There may be more. Choose a shorter period to see all of it.
+        </Callout>
+      )}
       {failedScopes.length > 0 && (
         <Callout tone="warn" role="alert">
           Could not read all the resolutions of {failedScopes.join(', ')}. Histories there may not be complete, and a gate exception with none found there says "resolution unknown": it may be resolved.

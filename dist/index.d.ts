@@ -1372,7 +1372,7 @@ interface CoverageBannerProps {
     staleSince?: number;
 }
 declare function CoverageBanner({ scope, statement, error, now, busy, retryAt, staleSince }: CoverageBannerProps): react.JSX.Element;
-/** Reads the scope list (the backend's GET /scopes) once. */
+/** Reads the scope list (the backend's GET /scopes) once; components that mount together share the read. */
 declare function useScopes(): Polled<ScopeList>;
 /**
  * The coverage statement of one scope (the last day unless `from` says otherwise), read by the shared poller: one

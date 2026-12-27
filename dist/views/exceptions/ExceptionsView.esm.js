@@ -676,6 +676,12 @@ function ExceptionsView({ now: nowProp, initialScope, initialOpen, initialWindow
         onChanged: recorded
       }
     ),
+    !denied && (gate.failure !== void 0 || gate.data?.failed) && /* @__PURE__ */ jsx(Callout, { tone: "warn", role: "alert", children: "Could not read all the gate exceptions of this period. There may be more than the list shows." }),
+    gate.data?.cut && /* @__PURE__ */ jsxs(Callout, { tone: "warn", role: "alert", children: [
+      "Only the newest ",
+      gates.length,
+      " gate exceptions of this period were read. There may be more. Choose a shorter period to see all of it."
+    ] }),
     failedScopes.length > 0 && /* @__PURE__ */ jsxs(Callout, { tone: "warn", role: "alert", children: [
       "Could not read all the resolutions of ",
       failedScopes.join(", "),
