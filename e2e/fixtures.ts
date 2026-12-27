@@ -102,6 +102,6 @@ export function answer({ path, query }: FakeCall): unknown {
   if (path.startsWith('/v1/coverage')) return statement();
   if (path === '/v1/observations/health') return { items: [{ seq: 60, ts: '2026-11-12T11:00:00Z', scope: 'acct-1', source: { name: 'cloudtrail' }, health: { state: 'degraded', checks: [{ name: 'delivery-lag', ok: false }] } }], next: null };
   if (path === '/v1/observations') return { items: [{ seq: 9723, ts: '2026-11-12T10:00:00Z', actor: { subject: 'arn:aws:iam::1:user/dana' }, action: { verb: 'create', api: 'AuthorizeSecurityGroupIngress' } }], next: null };
-  if (path === '/v1/exceptions') return { items: [{ seq: 700, ts: '2026-11-12T08:00:00Z', tool: 'deploy.exception', app: 'gate-api', exception: { kind: 'drift', actor: 'user:x', detail: 'replicas 2 -> 5, with a long explanation that runs on' } }], next: null };
+  if (path === '/v1/exceptions') return { items: [{ seq: 700, ts: '2026-11-12T08:00:00Z', tool: 'deploy.exception', app: 'gate-api', destination: { cluster: 'cluster-a' }, exception: { kind: 'drift', actor: 'user:x', detail: 'replicas 2 -> 5, with a long explanation that runs on' } }], next: null };
   return undefined;
 }
